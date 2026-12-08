@@ -6,6 +6,7 @@ import com.example.kadai.domain.model.MemberRole
 import com.example.kadai.domain.model.MembershipStatus
 import com.example.kadai.domain.usecase.buildGroupRanking
 import com.example.kadai.ui.base.KadaiViewModel
+import com.example.kadai.ui.base.userMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
@@ -47,7 +48,7 @@ class RankingViewModel(
                     _state.update {
                         it.copy(
                             isLoading = false,
-                            error = error.message ?: "No se pudo cargar el ranking."
+                            error = error.userMessage("No se pudo cargar el ranking.")
                         )
                     }
                 }

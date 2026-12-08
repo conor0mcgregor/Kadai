@@ -3,6 +3,7 @@ package com.example.kadai.ui.screens.profile
 import android.app.Application
 import androidx.lifecycle.viewModelScope
 import com.example.kadai.ui.base.KadaiViewModel
+import com.example.kadai.ui.base.userMessage
 import com.example.kadai.ui.components.ProofGalleryItem
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,7 +37,7 @@ class FavoritesViewModel(application: Application) : KadaiViewModel(application)
         viewModelScope.launch {
             runCatching { proofRepository.toggleFavorite(currentUserId, item.proofId, item.groupId) }
                 .onFailure { failure ->
-                    _state.update { it.copy(error = failure.message ?: "No se pudo quitar de favoritos.") }
+                    _state.update { it.copy(error = failure.userMessage("No se pudo quitar de favoritos.")) }
                 }
         }
     }
@@ -47,7 +48,7 @@ class FavoritesViewModel(application: Application) : KadaiViewModel(application)
             proofRepository.observeFavorites(currentUserId)
                 .catch { failure ->
                     _state.update {
-                        it.copy(isLoading = false, error = failure.message ?: "No se pudieron cargar tus favoritos.")
+                        it.copy(isLoading = false, error = failure.userMessage("No se pudieron cargar tus favoritos."))
                     }
                 }
                 .collect { favorites ->
@@ -70,7 +71,7 @@ class FavoritesViewModel(application: Application) : KadaiViewModel(application)
                         it.copy(
                             isLoading = false,
                             error = null,
-                            subtitle = "${items.size} pruebas guardadas",
+                            subtitle = if (items.size == 1) "1 prueba guardada" else "${items.size} pruebas guardadas",
                             items = items
                         )
                     }

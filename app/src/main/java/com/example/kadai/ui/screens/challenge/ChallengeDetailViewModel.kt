@@ -7,13 +7,15 @@ import com.example.kadai.domain.model.DailyChallengeStatus
 import com.example.kadai.domain.model.Group
 import com.example.kadai.domain.model.Proof
 import com.example.kadai.ui.base.KadaiViewModel
+import com.example.kadai.ui.base.userMessage
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -55,6 +57,10 @@ class ChallengeDetailViewModel(
                     proofRepository.observeMyProof(currentUserId, dailyChallengeId),
                     primaryProofs
                 ) { mine, groupProofs -> Snapshot(active, groups, mine, groupProofs) }
+            }.catch { error ->
+                _state.update {
+                    it.copy(isLoading = false, error = error.userMessage("No se pudo cargar el reto."))
+                }
             }.collect { snapshot ->
                 runCatching { buildState(snapshot) }
                     .onSuccess { _state.value = it }
@@ -62,7 +68,7 @@ class ChallengeDetailViewModel(
                         _state.update {
                             it.copy(
                                 isLoading = false,
-                                error = error.message ?: "No se pudo cargar el reto."
+                                error = error.userMessage("No se pudo cargar el reto.")
                             )
                         }
                     }

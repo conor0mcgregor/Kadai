@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.kadai.domain.model.Challenge
 import com.example.kadai.domain.model.ChallengeStatus
 import com.example.kadai.ui.base.KadaiViewModel
+import com.example.kadai.ui.base.userMessage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -65,7 +66,7 @@ class AdminChallengesViewModel(application: Application) : KadaiViewModel(applic
                 .onSuccess { _state.update { it.copy(isPublishing = false, message = "Reto publicado. El anterior se ha cerrado.") } }
                 .onFailure { failure ->
                     _state.update {
-                        it.copy(isPublishing = false, error = failure.message ?: "No se pudo publicar el reto.")
+                        it.copy(isPublishing = false, error = failure.userMessage("No se pudo publicar el reto."))
                     }
                 }
         }
@@ -79,7 +80,7 @@ class AdminChallengesViewModel(application: Application) : KadaiViewModel(applic
                 .onSuccess { _state.update { it.copy(updatingId = null) } }
                 .onFailure { failure ->
                     _state.update {
-                        it.copy(updatingId = null, error = failure.message ?: "No se pudo actualizar el reto.")
+                        it.copy(updatingId = null, error = failure.userMessage("No se pudo actualizar el reto."))
                     }
                 }
         }
@@ -96,7 +97,7 @@ class AdminChallengesViewModel(application: Application) : KadaiViewModel(applic
             challengeRepository.observeCatalog()
                 .catch { failure ->
                     _state.update {
-                        it.copy(isLoading = false, error = failure.message ?: "No se pudo cargar el catálogo.")
+                        it.copy(isLoading = false, error = failure.userMessage("No se pudo cargar el catálogo."))
                     }
                 }
                 .collect { challenges ->

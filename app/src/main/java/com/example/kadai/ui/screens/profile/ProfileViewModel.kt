@@ -6,9 +6,11 @@ import com.example.kadai.domain.model.Group
 import com.example.kadai.domain.model.Proof
 import com.example.kadai.domain.model.User
 import com.example.kadai.ui.base.KadaiViewModel
+import com.example.kadai.ui.base.userMessage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -44,6 +46,11 @@ class ProfileViewModel(application: Application) : KadaiViewModel(application) {
                 groupRepository.observeGroupsForUser(currentUserId),
                 proofRepository.observeProofsByUser(currentUserId)
             ) { user, groups, proofs -> Triple(user, groups, proofs) }
+                .catch { error ->
+                    _state.update {
+                        it.copy(isLoading = false, error = error.userMessage("No se pudo cargar tu perfil."))
+                    }
+                }
                 .collect { (user, groups, proofs) ->
                     runCatching { buildState(user, groups, proofs) }
                         .onSuccess { _state.value = it }
@@ -51,7 +58,7 @@ class ProfileViewModel(application: Application) : KadaiViewModel(application) {
                             _state.update {
                                 it.copy(
                                     isLoading = false,
-                                    error = error.message ?: "No se pudo cargar tu perfil."
+                                    error = error.userMessage("No se pudo cargar tu perfil.")
                                 )
                             }
                         }

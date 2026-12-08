@@ -164,7 +164,7 @@ fun SubmitProofScreen(
                 Spacer(modifier = Modifier.height(10.dp))
 
                 Text(
-                    text = "Los límites definitivos de tamaño y duración están pendientes de la tarea D-08. Por ahora se acepta una foto o un vídeo de la galería.",
+                    text = "Puedes sustituir tu prueba mientras el reto siga abierto. Tus grupos la verán al momento.",
                     style = MaterialTheme.typography.labelSmall,
                     color = TextDisabled
                 )

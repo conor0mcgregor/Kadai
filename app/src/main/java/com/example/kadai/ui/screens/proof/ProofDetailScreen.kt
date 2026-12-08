@@ -36,6 +36,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.kadai.domain.model.MediaType
 import com.example.kadai.domain.model.ReactionType
 import com.example.kadai.ui.base.KadaiViewModelFactory
+import com.example.kadai.ui.components.KadaiActionError
 import com.example.kadai.ui.components.KadaiCard
 import com.example.kadai.ui.components.KadaiErrorState
 import com.example.kadai.ui.components.KadaiLoadingState
@@ -74,6 +75,7 @@ fun ProofDetailRoute(
         onVote = viewModel::vote,
         onToggleReaction = viewModel::toggleReaction,
         onToggleFavorite = viewModel::toggleFavorite,
+        onDismissActionError = viewModel::clearActionError,
         onRetry = viewModel::retry
     )
 }
@@ -86,7 +88,8 @@ fun ProofDetailScreen(
     onToggleReaction: (ReactionType) -> Unit,
     onToggleFavorite: () -> Unit,
     onRetry: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onDismissActionError: () -> Unit = {}
 ) {
     Column(
         modifier = modifier
@@ -122,6 +125,9 @@ fun ProofDetailScreen(
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+                state.actionError?.let { message ->
+                    item { KadaiActionError(message = message, onDismiss = onDismissActionError) }
+                }
                 item {
                     ProofMedia(
                         storagePath = state.storagePath,

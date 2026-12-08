@@ -1,5 +1,6 @@
 package com.example.kadai.ui.screens.profile
 
+import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,7 +19,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import android.app.Application
 import com.example.kadai.domain.model.MediaType
 import com.example.kadai.ui.base.KadaiViewModelFactory
 import com.example.kadai.ui.components.KadaiEmptyState

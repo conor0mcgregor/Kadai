@@ -30,8 +30,8 @@ import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material.icons.outlined.Leaderboard
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.PersonRemove
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -316,7 +316,7 @@ fun GroupDetailScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "${state.memberCount} miembros activos",
+                                    text = if (state.memberCount == 1) "1 miembro activo" else "${state.memberCount} miembros activos",
                                     style = MaterialTheme.typography.titleSmall,
                                     color = TextPrimary,
                                     modifier = Modifier.weight(1f)
@@ -465,7 +465,7 @@ private fun GroupHeader(state: GroupDetailUiState, onEdit: () -> Unit) {
                         modifier = Modifier.size(14.dp)
                     )
                     Text(
-                        text = "${state.memberCount} miembros activos",
+                        text = if (state.memberCount == 1) "1 miembro activo" else "${state.memberCount} miembros activos",
                         style = MaterialTheme.typography.labelSmall,
                         color = TextDisabled
                     )

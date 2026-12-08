@@ -5,9 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.example.kadai.domain.model.MemberRole
 import com.example.kadai.domain.model.Membership
 import com.example.kadai.domain.model.MembershipStatus
-import com.example.kadai.domain.usecase.buildGroupRanking
 import com.example.kadai.domain.usecase.allocateInviteCode
+import com.example.kadai.domain.usecase.buildGroupRanking
 import com.example.kadai.ui.base.KadaiViewModel
+import com.example.kadai.ui.base.userMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
@@ -53,7 +54,7 @@ class GroupDetailViewModel(
                 _state.update {
                     it.copy(
                         isWorking = false,
-                        actionError = error.message ?: "No se pudo abandonar el grupo."
+                        actionError = error.userMessage("No se pudo abandonar el grupo.")
                     )
                 }
             }
@@ -71,7 +72,7 @@ class GroupDetailViewModel(
                     _state.update {
                         it.copy(
                             isWorking = false,
-                            actionError = error.message ?: "No se pudo eliminar el grupo."
+                            actionError = error.userMessage("No se pudo eliminar el grupo.")
                         )
                     }
                 }
@@ -114,7 +115,7 @@ class GroupDetailViewModel(
                 _state.update {
                     it.copy(
                         isWorking = false,
-                        actionError = error.message ?: "No se pudo actualizar el grupo."
+                        actionError = error.userMessage("No se pudo actualizar el grupo.")
                     )
                 }
             }
@@ -133,7 +134,7 @@ class GroupDetailViewModel(
                     _state.update {
                         it.copy(
                             isLoading = false,
-                            error = error.message ?: "No se pudo cargar el grupo."
+                            error = error.userMessage("No se pudo cargar el grupo.")
                         )
                     }
                 }

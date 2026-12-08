@@ -6,6 +6,8 @@ import com.example.kadai.domain.model.ReactionType
 data class ProofDetailUiState(
     val isLoading: Boolean = true,
     val error: String? = null,
+    /** Fallo de una acción puntual; no oculta el contenido. */
+    val actionError: String? = null,
     val proofId: String = "",
     val groupId: String = "",
     val groupName: String = "",

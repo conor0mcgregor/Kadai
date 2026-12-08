@@ -186,7 +186,7 @@ fun ProofPicker(
 
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "JPG, PNG o MP4 · máximo 20 MB (límite provisional hasta cerrar D-08)",
+            text = "Foto hasta 10 MB · vídeo hasta 50 MB y 30 segundos",
             style = MaterialTheme.typography.labelSmall,
             color = TextDisabled
         )

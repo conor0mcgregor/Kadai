@@ -8,6 +8,7 @@ import com.example.kadai.domain.model.Membership
 import com.example.kadai.domain.model.MembershipStatus
 import com.example.kadai.domain.usecase.normalizeInviteCode
 import com.example.kadai.ui.base.KadaiViewModel
+import com.example.kadai.ui.base.userMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -22,11 +23,15 @@ class JoinGroupViewModel(application: Application) : KadaiViewModel(application)
 
     private var foundGroup: Group? = null
 
+    /**
+     * Se guarda el texto tal cual: transformarlo mientras se escribe (p. ej. a mayúsculas)
+     * desincroniza el teclado y se pierden caracteres. La normalización se hace al buscar.
+     */
     fun onCodeChange(value: String) {
         foundGroup = null
         _state.update {
             it.copy(
-                code = value.uppercase(),
+                code = value,
                 codeError = null,
                 found = null,
                 joinError = null
@@ -70,7 +75,7 @@ class JoinGroupViewModel(application: Application) : KadaiViewModel(application)
                     it.copy(
                         isSearching = false,
                         found = null,
-                        codeError = error.message ?: "No se pudo buscar el grupo."
+                        codeError = error.userMessage("No se pudo buscar el grupo.")
                     )
                 }
             }
@@ -100,7 +105,7 @@ class JoinGroupViewModel(application: Application) : KadaiViewModel(application)
                 _state.update {
                     it.copy(
                         isJoining = false,
-                        joinError = error.message ?: "No se pudo unir al grupo."
+                        joinError = error.userMessage("No se pudo unir al grupo.")
                     )
                 }
             }

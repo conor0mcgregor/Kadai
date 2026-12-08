@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.kadai.domain.model.Notification
 import com.example.kadai.domain.model.NotificationType
 import com.example.kadai.ui.base.KadaiViewModel
+import com.example.kadai.ui.base.userMessage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -74,7 +75,7 @@ class NotificationsViewModel(application: Application) : KadaiViewModel(applicat
         viewModelScope.launch {
             runCatching { notificationRepository.markAllAsRead(currentUserId) }
                 .onFailure { failure ->
-                    _state.update { it.copy(error = failure.message ?: "No se pudieron marcar como leídas.") }
+                    _state.update { it.copy(error = failure.userMessage("No se pudieron marcar como leídas.")) }
                 }
         }
     }
@@ -85,7 +86,7 @@ class NotificationsViewModel(application: Application) : KadaiViewModel(applicat
             notificationRepository.observeNotifications(currentUserId)
                 .catch { failure ->
                     _state.update {
-                        it.copy(isLoading = false, error = failure.message ?: "No se pudieron cargar las notificaciones.")
+                        it.copy(isLoading = false, error = failure.userMessage("No se pudieron cargar las notificaciones."))
                     }
                 }
                 .collect { list ->

@@ -3,6 +3,7 @@ package com.example.kadai.ui.screens.challenge
 import android.app.Application
 import androidx.lifecycle.viewModelScope
 import com.example.kadai.ui.base.KadaiViewModel
+import com.example.kadai.ui.base.userMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -34,7 +35,7 @@ class TodayChallengeViewModel(application: Application) : KadaiViewModel(applica
             }.onSuccess { daily ->
                 _dailyChallengeId.value = daily.dailyChallengeId
             }.onFailure { error ->
-                _error.value = error.message ?: "No se pudo abrir el reto del día."
+                _error.value = error.userMessage("No se pudo abrir el reto del día.")
             }
         }
     }

@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.viewModelScope
 import com.example.kadai.domain.usecase.formatShortDate
 import com.example.kadai.ui.base.KadaiViewModel
+import com.example.kadai.ui.base.userMessage
 import com.example.kadai.ui.components.ProofGalleryItem
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,7 +39,7 @@ class MyGalleryViewModel(application: Application) : KadaiViewModel(application)
             proofRepository.observeProofsByUser(currentUserId)
                 .catch { failure ->
                     _state.update {
-                        it.copy(isLoading = false, error = failure.message ?: "No se pudo cargar tu galería.")
+                        it.copy(isLoading = false, error = failure.userMessage("No se pudo cargar tu galería."))
                     }
                 }
                 .collect { proofs ->
@@ -56,7 +57,7 @@ class MyGalleryViewModel(application: Application) : KadaiViewModel(application)
                         it.copy(
                             isLoading = false,
                             error = null,
-                            subtitle = "${items.size} pruebas · solo las ven los miembros de tus grupos",
+                            subtitle = (if (items.size == 1) "1 prueba" else "${items.size} pruebas") + " · solo las ven los miembros de tus grupos",
                             items = items
                         )
                     }

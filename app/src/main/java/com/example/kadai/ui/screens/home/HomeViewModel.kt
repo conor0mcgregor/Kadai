@@ -13,6 +13,7 @@ import com.example.kadai.domain.usecase.buildGroupRanking
 import com.example.kadai.domain.usecase.formatRelativeTime
 import com.example.kadai.domain.usecase.observeProofsInGroups
 import com.example.kadai.ui.base.KadaiViewModel
+import com.example.kadai.ui.base.userMessage
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -82,7 +83,7 @@ class HomeViewModel(application: Application) : KadaiViewModel(application) {
                             _state.update {
                                 it.copy(
                                     isLoading = false,
-                                    error = error.message ?: "No se pudieron cargar los datos."
+                                    error = error.userMessage("No se pudieron cargar los datos.")
                                 )
                             }
                         }
@@ -91,7 +92,7 @@ class HomeViewModel(application: Application) : KadaiViewModel(application) {
                 _state.update {
                     it.copy(
                         isLoading = false,
-                        error = error.message ?: "No se pudieron cargar los datos."
+                        error = error.userMessage("No se pudieron cargar los datos.")
                     )
                 }
             }

@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.kadai.domain.usecase.formatCountdown
+import com.example.kadai.domain.usecase.formatDateTime
 import com.example.kadai.ui.base.KadaiViewModelFactory
 import com.example.kadai.ui.components.KadaiCard
 import com.example.kadai.ui.components.KadaiErrorState
@@ -56,8 +58,6 @@ import com.example.kadai.ui.theme.TextMuted
 import com.example.kadai.ui.theme.TextPrimary
 import com.example.kadai.ui.theme.TextSecondary
 import com.example.kadai.ui.theme.Warning
-import com.example.kadai.domain.usecase.formatCountdown
-import com.example.kadai.domain.usecase.formatDateTime
 import kotlinx.coroutines.delay
 
 @Composable

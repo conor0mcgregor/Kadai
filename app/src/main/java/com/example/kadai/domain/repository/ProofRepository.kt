@@ -4,8 +4,8 @@ import com.example.kadai.domain.model.Favorite
 import com.example.kadai.domain.model.GroupValidation
 import com.example.kadai.domain.model.MediaType
 import com.example.kadai.domain.model.Proof
-import com.example.kadai.domain.model.ReactionType
 import com.example.kadai.domain.model.Reaction
+import com.example.kadai.domain.model.ReactionType
 import com.example.kadai.domain.model.Vote
 import kotlinx.coroutines.flow.Flow
 

@@ -6,6 +6,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.example.kadai.ui.screens.admin.AdminChallengesRoute
 import com.example.kadai.ui.screens.challenge.ChallengeDetailRoute
 import com.example.kadai.ui.screens.challenge.ChallengeHistoryRoute
 import com.example.kadai.ui.screens.challenge.ProposeChallengeRoute
@@ -19,7 +20,9 @@ import com.example.kadai.ui.screens.groups.JoinGroupRoute
 import com.example.kadai.ui.screens.groups.ManageMembersRoute
 import com.example.kadai.ui.screens.groups.RankingRoute
 import com.example.kadai.ui.screens.home.HomeRoute
-import com.example.kadai.ui.screens.admin.AdminChallengesRoute
+import com.example.kadai.ui.screens.login.ForgotPasswordRoute
+import com.example.kadai.ui.screens.login.LoginRoute
+import com.example.kadai.ui.screens.login.RegisterRoute
 import com.example.kadai.ui.screens.notifications.NotificationTarget
 import com.example.kadai.ui.screens.notifications.NotificationsRoute
 import com.example.kadai.ui.screens.profile.EditProfileRoute
@@ -29,13 +32,10 @@ import com.example.kadai.ui.screens.profile.ProfileActions
 import com.example.kadai.ui.screens.profile.ProfileRoute
 import com.example.kadai.ui.screens.profile.SettingsRoute
 import com.example.kadai.ui.screens.profile.UserGalleryRoute
-import com.example.kadai.ui.screens.login.ForgotPasswordRoute
-import com.example.kadai.ui.screens.login.LoginRoute
-import com.example.kadai.ui.screens.login.RegisterRoute
-import com.example.kadai.ui.screens.splash.SplashDestination
-import com.example.kadai.ui.screens.splash.SplashRoute
 import com.example.kadai.ui.screens.proof.GroupProofsRoute
 import com.example.kadai.ui.screens.proof.ProofDetailRoute
+import com.example.kadai.ui.screens.splash.SplashDestination
+import com.example.kadai.ui.screens.splash.SplashRoute
 
 /**
  * Grafo de navegación centralizado de Kadai.
@@ -112,8 +112,9 @@ fun KadaiNavHost(
             CreateGroupRoute(
                 onBack = { navController.popBackStack() },
                 onCreated = { groupId ->
+                    // El formulario sale de la pila: al volver no debe reabrirse el grupo.
                     navController.navigate(Routes.groupDetail(groupId)) {
-                        popUpTo(Routes.GROUPS)
+                        popUpTo(Routes.CREATE_GROUP) { inclusive = true }
                     }
                 }
             )
@@ -124,7 +125,7 @@ fun KadaiNavHost(
                 onBack = { navController.popBackStack() },
                 onJoined = { groupId ->
                     navController.navigate(Routes.groupDetail(groupId)) {
-                        popUpTo(Routes.GROUPS)
+                        popUpTo(Routes.JOIN_GROUP) { inclusive = true }
                     }
                 }
             )

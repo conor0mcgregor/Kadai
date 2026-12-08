@@ -9,9 +9,11 @@ import com.example.kadai.domain.model.ReactionType
 import com.example.kadai.domain.model.Vote
 import com.example.kadai.domain.usecase.formatRelativeTime
 import com.example.kadai.ui.base.KadaiViewModel
+import com.example.kadai.ui.base.userMessage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -48,7 +50,7 @@ class GroupProofsViewModel(
     fun vote(item: GroupProofItem, positive: Boolean) {
         if (item.isOwn || !_state.value.isOpen) return
         val now = System.currentTimeMillis()
-        viewModelScope.launch {
+        runAction("No se pudo registrar tu voto.") {
             val existing = existingVote(item.proofId)
             proofRepository.castVote(
                 Vote(
@@ -65,9 +67,20 @@ class GroupProofsViewModel(
     }
 
     fun toggleReaction(proofId: String, type: ReactionType) {
-        viewModelScope.launch {
+        runAction("No se pudo guardar tu reacción.") {
             proofRepository.toggleReaction(currentUserId, proofId, groupId, type)
             load()
+        }
+    }
+
+    fun clearActionError() {
+        _state.update { it.copy(actionError = null) }
+    }
+
+    private fun runAction(fallback: String, action: suspend () -> Unit) {
+        viewModelScope.launch {
+            runCatching { action() }
+                .onFailure { error -> _state.update { it.copy(actionError = error.userMessage(fallback)) } }
         }
     }
 
@@ -80,14 +93,18 @@ class GroupProofsViewModel(
             }
             combine(proofsFlow, proofRepository.observeVotesForGroup(groupId)) { proofs, votes ->
                 proofs to votes
+            }.catch { error ->
+                _state.update {
+                    it.copy(isLoading = false, error = error.userMessage("No se pudieron cargar las pruebas."))
+                }
             }.collect { (proofs, votes) ->
                 runCatching { buildState(daily?.dailyChallengeId, proofs, votes) }
-                    .onSuccess { _state.value = it }
+                    .onSuccess { built -> _state.update { built.copy(actionError = it.actionError) } }
                     .onFailure { error ->
                         _state.update {
                             it.copy(
                                 isLoading = false,
-                                error = error.message ?: "No se pudieron cargar las pruebas."
+                                error = error.userMessage("No se pudieron cargar las pruebas.")
                             )
                         }
                     }

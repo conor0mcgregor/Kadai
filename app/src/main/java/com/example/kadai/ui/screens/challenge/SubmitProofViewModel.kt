@@ -5,14 +5,15 @@ import androidx.lifecycle.viewModelScope
 import com.example.kadai.domain.model.DailyChallengeStatus
 import com.example.kadai.domain.model.MediaType
 import com.example.kadai.domain.model.Proof
+import com.example.kadai.domain.usecase.proofMediaError
 import com.example.kadai.ui.base.KadaiViewModel
+import com.example.kadai.ui.base.userMessage
+import com.example.kadai.ui.components.PickedMedia
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import com.example.kadai.domain.usecase.proofMediaError
-import com.example.kadai.ui.components.PickedMedia
 
 class SubmitProofViewModel(application: Application) : KadaiViewModel(application) {
 
@@ -95,7 +96,7 @@ class SubmitProofViewModel(application: Application) : KadaiViewModel(applicatio
                 _state.update {
                     it.copy(
                         isSubmitting = false,
-                        submitError = error.message ?: "No se pudo enviar la prueba."
+                        submitError = error.userMessage("No se pudo enviar la prueba.")
                     )
                 }
             }
@@ -125,7 +126,7 @@ class SubmitProofViewModel(application: Application) : KadaiViewModel(applicatio
                     _state.update {
                         it.copy(
                             isLoading = false,
-                            loadError = error.message ?: "No se pudo preparar la entrega."
+                            loadError = error.userMessage("No se pudo preparar la entrega.")
                         )
                     }
                 }

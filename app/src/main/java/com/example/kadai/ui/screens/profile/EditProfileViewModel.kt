@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.kadai.domain.model.User
 import com.example.kadai.domain.usecase.usernameError
 import com.example.kadai.ui.base.KadaiViewModel
+import com.example.kadai.ui.base.userMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -63,7 +64,7 @@ class EditProfileViewModel(application: Application) : KadaiViewModel(applicatio
                 _state.update { it.copy(isSaving = false, saved = true) }
             }.onFailure { failure ->
                 _state.update {
-                    it.copy(isSaving = false, saveError = failure.message ?: "No se pudo guardar el perfil.")
+                    it.copy(isSaving = false, saveError = failure.userMessage("No se pudo guardar el perfil."))
                 }
             }
         }
@@ -82,7 +83,7 @@ class EditProfileViewModel(application: Application) : KadaiViewModel(applicatio
                 }
                 .onFailure { failure ->
                     _state.update {
-                        it.copy(isLoading = false, loadError = failure.message ?: "No se pudo cargar tu perfil.")
+                        it.copy(isLoading = false, loadError = failure.userMessage("No se pudo cargar tu perfil."))
                     }
                 }
         }

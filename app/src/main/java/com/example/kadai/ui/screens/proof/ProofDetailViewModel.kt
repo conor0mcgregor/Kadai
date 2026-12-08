@@ -8,6 +8,7 @@ import com.example.kadai.domain.model.ReactionType
 import com.example.kadai.domain.model.Vote
 import com.example.kadai.domain.usecase.formatRelativeTime
 import com.example.kadai.ui.base.KadaiViewModel
+import com.example.kadai.ui.base.userMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
@@ -39,7 +40,7 @@ class ProofDetailViewModel(
     fun vote(positive: Boolean) {
         val current = _state.value
         if (!current.isOpen || current.isOwn || resolvedGroupId.isBlank()) return
-        viewModelScope.launch {
+        runAction("No se pudo registrar tu voto.") {
             val now = System.currentTimeMillis()
             val existing = proofRepository
                 .observeVotesForProof(proofId, resolvedGroupId)
@@ -62,7 +63,7 @@ class ProofDetailViewModel(
 
     fun toggleReaction(type: ReactionType) {
         if (resolvedGroupId.isBlank()) return
-        viewModelScope.launch {
+        runAction("No se pudo guardar tu reacción.") {
             proofRepository.toggleReaction(currentUserId, proofId, resolvedGroupId, type)
             load()
         }
@@ -70,21 +71,32 @@ class ProofDetailViewModel(
 
     fun toggleFavorite() {
         if (resolvedGroupId.isBlank()) return
-        viewModelScope.launch {
+        runAction("No se pudo actualizar tus favoritos.") {
             proofRepository.toggleFavorite(currentUserId, proofId, resolvedGroupId)
             load()
+        }
+    }
+
+    fun clearActionError() {
+        _state.update { it.copy(actionError = null) }
+    }
+
+    private fun runAction(fallback: String, action: suspend () -> Unit) {
+        viewModelScope.launch {
+            runCatching { action() }
+                .onFailure { error -> _state.update { it.copy(actionError = error.userMessage(fallback)) } }
         }
     }
 
     private fun load() {
         viewModelScope.launch {
             runCatching { buildState() }
-                .onSuccess { _state.value = it }
+                .onSuccess { built -> _state.update { built.copy(actionError = it.actionError) } }
                 .onFailure { error ->
                     _state.update {
                         it.copy(
                             isLoading = false,
-                            error = error.message ?: "No se pudo cargar la prueba."
+                            error = error.userMessage("No se pudo cargar la prueba.")
                         )
                     }
                 }

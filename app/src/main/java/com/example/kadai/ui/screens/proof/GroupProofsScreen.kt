@@ -41,8 +41,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.kadai.domain.model.MediaType
 import com.example.kadai.domain.model.ReactionType
 import com.example.kadai.ui.base.KadaiViewModelFactory
-import com.example.kadai.ui.components.KadaiCard
 import com.example.kadai.ui.components.GroupAvatar
+import com.example.kadai.ui.components.KadaiActionError
+import com.example.kadai.ui.components.KadaiCard
 import com.example.kadai.ui.components.KadaiEmptyState
 import com.example.kadai.ui.components.KadaiErrorState
 import com.example.kadai.ui.components.KadaiLoadingState
@@ -55,8 +56,8 @@ import com.example.kadai.ui.theme.Background
 import com.example.kadai.ui.theme.Border
 import com.example.kadai.ui.theme.KadaiTheme
 import com.example.kadai.ui.theme.PurpleSoft
-import com.example.kadai.ui.theme.Surface
 import com.example.kadai.ui.theme.Success
+import com.example.kadai.ui.theme.Surface
 import com.example.kadai.ui.theme.TextDisabled
 import com.example.kadai.ui.theme.TextMuted
 import com.example.kadai.ui.theme.TextPrimary
@@ -81,6 +82,7 @@ fun GroupProofsRoute(
         onOpenProof = { proofId -> onOpenProof(groupId, proofId) },
         onVote = viewModel::vote,
         onToggleReaction = viewModel::toggleReaction,
+        onDismissActionError = viewModel::clearActionError,
         onRetry = viewModel::retry
     )
 }
@@ -94,7 +96,8 @@ fun GroupProofsScreen(
     onVote: (GroupProofItem, Boolean) -> Unit,
     onToggleReaction: (String, ReactionType) -> Unit,
     onRetry: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onDismissActionError: () -> Unit = {}
 ) {
     Column(
         modifier = modifier
@@ -137,6 +140,10 @@ fun GroupProofsScreen(
                     Spacer(modifier = Modifier.height(14.dp))
                     FilterRow(selected = state.filter, onFilterChange = onFilterChange)
                     Spacer(modifier = Modifier.height(14.dp))
+                    state.actionError?.let { message ->
+                        KadaiActionError(message = message, onDismiss = onDismissActionError)
+                        Spacer(modifier = Modifier.height(12.dp))
+                    }
                 }
 
                 if (state.items.isEmpty()) {

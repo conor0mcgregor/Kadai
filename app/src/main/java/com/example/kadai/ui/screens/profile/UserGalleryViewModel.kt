@@ -3,6 +3,7 @@ package com.example.kadai.ui.screens.profile
 import android.app.Application
 import androidx.lifecycle.viewModelScope
 import com.example.kadai.ui.base.KadaiViewModel
+import com.example.kadai.ui.base.userMessage
 import com.example.kadai.ui.components.ProofGalleryItem
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -66,7 +67,7 @@ class UserGalleryViewModel(
             }.onSuccess { _state.value = it }
                 .onFailure { failure ->
                     _state.update {
-                        it.copy(isLoading = false, error = failure.message ?: "No se pudo cargar la galería.")
+                        it.copy(isLoading = false, error = failure.userMessage("No se pudo cargar la galería."))
                     }
                 }
         }
