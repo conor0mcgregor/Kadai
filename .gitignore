@@ -13,3 +13,10 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Herramientas locales de agentes y Firebase
+.agents/
+.claude/
+skills-lock.json
+firebase-debug.log
+firebase-debug.*.log

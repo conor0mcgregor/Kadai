@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "751557977234",
+    "project_id": "kodai-pamn",
+    "storage_bucket": "kodai-pamn.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:751557977234:android:6be9490efe53bcbfcff24b",
+        "android_client_info": {
+          "package_name": "com.example.kadai"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDnKgH6IG4DRcHIMXgmBhP216Fol97QC_0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
