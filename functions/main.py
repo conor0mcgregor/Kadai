@@ -14,6 +14,7 @@ Las reglas puras están en `kadai_rules.py` y se prueban con pytest.
 
 from __future__ import annotations
 
+import os
 import random
 from datetime import datetime, timezone
 
@@ -29,6 +30,9 @@ from catalog import SEED_CHALLENGES
 REGION = "europe-west1"  # Firestore está en eur3: los disparadores deben ir en europe-west1.
 DAILY_TOPIC = "daily-challenge"
 RECENT_CHALLENGES_TO_AVOID = 14
+# En el Emulator Suite no se envían push reales: FCM no tiene emulador y llegarían a
+# dispositivos de producción.
+PUSH_ENABLED = os.environ.get("FUNCTIONS_EMULATOR") != "true"
 
 set_global_options(region=REGION, max_instances=5)
 initialize_app()
@@ -79,7 +83,7 @@ def notify(
         )
     except AlreadyExists:
         return
-    if push:
+    if push and PUSH_ENABLED:
         send_push(uid, title, body, {"type": kind, "relatedId": related_id or "", "groupId": group_id or ""})
 
 
@@ -199,6 +203,8 @@ def announce_daily(daily_id: str, challenge_title: str) -> None:
     title = "¡Nuevo reto del día!"
     for user in db().collection("users").stream():
         notify(user.id, f"daily_{daily_id}", "NEW_CHALLENGE", title, challenge_title, related_id=daily_id, push=False)
+    if not PUSH_ENABLED:
+        return
     try:
         messaging.send(
             messaging.Message(

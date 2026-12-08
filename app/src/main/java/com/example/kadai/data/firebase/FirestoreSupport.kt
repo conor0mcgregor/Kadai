@@ -1,16 +1,17 @@
 package com.example.kadai.data.firebase
 
 import com.google.firebase.Timestamp
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
+import java.util.Date
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
-import java.util.Date
 
 /**
  * Utilidades compartidas por los adaptadores de Firestore.
@@ -19,11 +20,17 @@ import java.util.Date
  * Firebase mantengan el mismo comportamiento reactivo que los `Fake*Repository`.
  */
 
-/** Escucha un documento en tiempo real. Los errores (p. ej. permisos) cierran el flujo. */
+/**
+ * Escucha un documento en tiempo real. Los errores (p. ej. permisos) cierran el flujo.
+ *
+ * Al cerrar sesión, las reglas rechazan los listeners que seguían abiertos sobre datos
+ * privados del usuario. Ese rechazo es esperado y no debe tratarse como un fallo: el
+ * flujo simplemente termina.
+ */
 internal fun DocumentReference.snapshotFlow(): Flow<DocumentSnapshot> = callbackFlow {
     val registration = addSnapshotListener(MetadataChanges.EXCLUDE) { snapshot, error ->
         if (error != null) {
-            close(error)
+            close(error.takeUnless { it.isExpectedAfterSignOut() })
         } else if (snapshot != null) {
             trySend(snapshot)
         }
@@ -35,7 +42,7 @@ internal fun DocumentReference.snapshotFlow(): Flow<DocumentSnapshot> = callback
 internal fun Query.snapshotFlow(): Flow<QuerySnapshot> = callbackFlow {
     val registration = addSnapshotListener(MetadataChanges.EXCLUDE) { snapshot, error ->
         if (error != null) {
-            close(error)
+            close(error.takeUnless { it.isExpectedAfterSignOut() })
         } else if (snapshot != null) {
             trySend(snapshot)
         }
@@ -55,6 +62,9 @@ internal fun Long.toTimestamp(): Timestamp = Timestamp(Date(this))
 /** Convierte un texto en un enum sin fallar si el backend añade valores nuevos. */
 internal inline fun <reified E : Enum<E>> String?.toEnum(default: E): E =
     this?.let { value -> enumValues<E>().firstOrNull { it.name == value } } ?: default
+
+private fun Throwable.isExpectedAfterSignOut(): Boolean =
+    isPermissionDenied() && FirebaseAuth.getInstance().currentUser == null
 
 /** `true` si la excepción es una denegación de las reglas de seguridad. */
 internal fun Throwable.isPermissionDenied(): Boolean =

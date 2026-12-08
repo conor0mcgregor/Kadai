@@ -23,3 +23,8 @@ firebase-debug.*.log
 
 # Caché del compilador de Kotlin
 .kotlin/
+firestore-debug.log
+storage-debug.log
+ui-debug.log
+database-debug.log
+pubsub-debug.log

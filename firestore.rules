@@ -21,10 +21,6 @@ service cloud.firestore {
       return request.auth.uid;
     }
 
-    function docPath(path) {
-      return /databases/$(database)/documents/$(path);
-    }
-
     function isAppAdmin() {
       return signedIn() && exists(/databases/$(database)/documents/admins/$(me()));
     }
@@ -141,8 +137,8 @@ service cloud.firestore {
         && isText(request.resource.data.name, 3, 30)
         && isOptionalText(request.resource.data.description, 120)
         && isNow('createdAt')
-        && getAfter(docPath('inviteCodes/' + request.resource.data.inviteCode)).data.groupId == groupId
-        && existsAfter(docPath('groups/' + groupId + '/members/' + me()));
+        && getAfter(/databases/$(database)/documents/inviteCodes/$(request.resource.data.inviteCode)).data.groupId == groupId
+        && existsAfter(/databases/$(database)/documents/groups/$(groupId)/members/$(me()));
 
       // Edición y archivado por el administrador.
       allow update: if signedIn() && resource.data.adminId == me()
@@ -152,7 +148,7 @@ service cloud.firestore {
         && isOptionalText(request.resource.data.description, 120)
         && isOptionalText(request.resource.data.photoUrl, 2048)
         && (request.resource.data.inviteCode == resource.data.inviteCode
-            || getAfter(docPath('inviteCodes/' + request.resource.data.inviteCode)).data.groupId == groupId);
+            || getAfter(/databases/$(database)/documents/inviteCodes/$(request.resource.data.inviteCode)).data.groupId == groupId);
 
       // Unirse con el código de invitación vigente.
       allow update: if signedIn()
@@ -161,8 +157,8 @@ service cloud.firestore {
         && !(me() in resource.data.memberIds)
         && request.resource.data.memberIds.toSet() == resource.data.memberIds.toSet().union([me()].toSet())
         && request.resource.data.memberCount == resource.data.memberCount + 1
-        && getAfter(docPath('groups/' + groupId + '/members/' + me())).data.status == 'ACTIVE'
-        && getAfter(docPath('groups/' + groupId + '/members/' + me())).data.inviteCode == resource.data.inviteCode;
+        && getAfter(/databases/$(database)/documents/groups/$(groupId)/members/$(me())).data.status == 'ACTIVE'
+        && getAfter(/databases/$(database)/documents/groups/$(groupId)/members/$(me())).data.inviteCode == resource.data.inviteCode;
 
       // Abandonar (uno mismo) o expulsar (el administrador, que no puede expulsarse).
       allow update: if signedIn()
@@ -182,7 +178,7 @@ service cloud.firestore {
 
         // Alta del administrador al crear el grupo.
         allow create: if signedIn() && memberId == me()
-          && !exists(docPath('groups/' + groupId))
+          && !exists(/databases/$(database)/documents/groups/$(groupId))
           && groupAfter(groupId).adminId == me()
           && request.resource.data.keys().hasOnly(['userId', 'role', 'status', 'joinedAt', 'leftAt'])
           && request.resource.data.userId == me()
@@ -221,7 +217,7 @@ service cloud.firestore {
         allow read: if isMember(groupId);
         allow create, update: if isMember(groupId)
           && request.resource.data.userId == me()
-          && request.resource.data == getAfter(docPath('proofs/' + proofId)).data;
+          && request.resource.data == getAfter(/databases/$(database)/documents/proofs/$(proofId)).data;
 
         match /reactions/{reactionId} {
           allow read: if isMember(groupId);
@@ -255,7 +251,7 @@ service cloud.firestore {
 
     function validVote(groupId, voteId) {
       let data = request.resource.data;
-      let proof = get(docPath('groups/' + groupId + '/proofs/' + data.proofId)).data;
+      let proof = get(/databases/$(database)/documents/groups/$(groupId)/proofs/$(data.proofId)).data;
       return isMember(groupId)
         && data.keys().hasOnly(['proofId', 'userId', 'isPositive', 'createdAt', 'updatedAt'])
         && data.userId == me()

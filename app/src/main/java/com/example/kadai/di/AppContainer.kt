@@ -66,7 +66,7 @@ class AppContainer(
             if (BuildConfig.USE_EMULATORS) {
                 // 10.0.2.2 es el equipo anfitrión visto desde el emulador de Android.
                 auth.useEmulator(EMULATOR_HOST, 9099)
-                firestore.useEmulator(EMULATOR_HOST, 8080)
+                firestore.useEmulator(EMULATOR_HOST, 8085)
                 functions.useEmulator(EMULATOR_HOST, 5001)
                 storage.useEmulator(EMULATOR_HOST, 9199)
             }
