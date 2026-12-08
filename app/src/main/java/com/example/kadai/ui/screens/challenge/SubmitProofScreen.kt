@@ -56,7 +56,7 @@ fun SubmitProofRoute(
         state = state,
         onBack = onBack,
         onMediaTypeChange = viewModel::onMediaTypeChange,
-        onMediaPicked = { picked -> viewModel.onMediaPicked(picked.location, picked.displayName) },
+        onMediaPicked = viewModel::onMediaPicked,
         onClearMedia = viewModel::onClearMedia,
         onSubmit = viewModel::submit,
         onRetry = viewModel::retry

@@ -128,7 +128,8 @@ fun ProofDetailScreen(
                         mediaType = state.mediaType,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(400.dp)
+                            .height(400.dp),
+                        playable = true
                     )
                 }
 

@@ -2,6 +2,15 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Firebase (Auth, Firestore, Storage y FCM). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Avisos de nuevo reto y actividad del grupo (Android 13+ lo pide en ejecución). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!--
+        Las pruebas se eligen con el selector de fotos del sistema (PickVisualMedia),
+        que no necesita permisos de almacenamiento ni de cámara.
+    -->
+
     <application
         android:name=".app.KadaiApplication"
         android:allowBackup="true"

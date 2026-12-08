@@ -1,6 +1,7 @@
 package com.example.kadai.ui.components
 
 import android.content.Context
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -47,14 +48,16 @@ import com.example.kadai.ui.theme.TextPrimary
 data class PickedMedia(
     val location: String,
     val mediaType: MediaType,
-    val displayName: String
+    val displayName: String,
+    val sizeBytes: Long? = null,
+    val durationMs: Long? = null
 )
 
 /**
  * Selector de prueba multimedia compartido.
  *
  * Permite alternar entre foto y vídeo y abrir el selector del sistema. No sube
- * nada todavía: el llamador decide cómo persistir [PickedMedia] en el mock.
+ * nada: el llamador valida los límites y persiste [PickedMedia] a través del repositorio.
  */
 @Composable
 fun ProofPicker(
@@ -74,7 +77,9 @@ fun ProofPicker(
                 PickedMedia(
                     location = uri.toString(),
                     mediaType = mediaType,
-                    displayName = queryDisplayName(context, uri) ?: "Archivo seleccionado"
+                    displayName = queryDisplayName(context, uri) ?: "Archivo seleccionado",
+                    sizeBytes = querySize(context, uri),
+                    durationMs = if (mediaType == MediaType.VIDEO) queryDurationMs(context, uri) else null
                 )
             )
         }
@@ -232,4 +237,24 @@ private fun queryDisplayName(context: Context, uri: Uri): String? =
                 val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
                 if (index >= 0 && cursor.moveToFirst()) cursor.getString(index) else null
             }
+    }.getOrNull()
+
+private fun querySize(context: Context, uri: Uri): Long? =
+    runCatching {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)
+            ?.use { cursor ->
+                val index = cursor.getColumnIndex(OpenableColumns.SIZE)
+                if (index >= 0 && cursor.moveToFirst() && !cursor.isNull(index)) cursor.getLong(index) else null
+            }
+    }.getOrNull()
+
+private fun queryDurationMs(context: Context, uri: Uri): Long? =
+    runCatching {
+        val retriever = MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(context, uri)
+            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
+        } finally {
+            retriever.release()
+        }
     }.getOrNull()

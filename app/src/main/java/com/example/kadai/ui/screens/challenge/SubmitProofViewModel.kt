@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.example.kadai.domain.usecase.proofMediaError
+import com.example.kadai.ui.components.PickedMedia
 
 class SubmitProofViewModel(application: Application) : KadaiViewModel(application) {
 
@@ -43,11 +45,13 @@ class SubmitProofViewModel(application: Application) : KadaiViewModel(applicatio
         }
     }
 
-    fun onMediaPicked(location: String, name: String) {
+    fun onMediaPicked(media: PickedMedia) {
+        val error = proofMediaError(media.mediaType, media.sizeBytes, media.durationMs)
         _state.update {
-            it.copy(
-                pickedLocation = location,
-                pickedName = name,
+            if (error != null) it.copy(pickedLocation = null, pickedName = null, validationError = error)
+            else it.copy(
+                pickedLocation = media.location,
+                pickedName = media.displayName,
                 validationError = null,
                 submitError = null
             )
