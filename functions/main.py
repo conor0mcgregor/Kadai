@@ -18,7 +18,7 @@ import os
 import random
 from datetime import datetime, timezone
 
-from firebase_admin import auth, firestore, initialize_app, messaging
+from firebase_admin import auth, firestore, initialize_app, messaging, storage
 from firebase_functions import firestore_fn, https_fn, logger, scheduler_fn
 from firebase_functions.options import set_global_options
 from google.api_core.exceptions import AlreadyExists
@@ -378,13 +378,23 @@ def publish_now(req: https_fn.CallableRequest) -> dict:
     return {"dailyChallengeId": daily_id}
 
 
+def delete_user_files(uid: str) -> None:
+    """Borra la foto de perfil. Los archivos de pruebas compartidas se conservan con el historial."""
+    try:
+        for blob in storage.bucket().list_blobs(prefix=f"users/{uid}/"):
+            blob.delete()
+    except Exception as error:  # noqa: BLE001 - un fallo aquí no debe impedir borrar la cuenta.
+        logger.warn(f"No se pudieron borrar los archivos de {uid}: {error}")
+
+
 @https_fn.on_call()
 def delete_account(req: https_fn.CallableRequest) -> dict:
     """Borra la cuenta del usuario que llama (RF-04).
 
     Conserva el historial de los grupos (pruebas compartidas, votos y puntos), marca sus
     membresías como inactivas, cede la administración de sus grupos al miembro más
-    antiguo (o los archiva si se quedan vacíos) y borra su perfil y datos privados.
+    antiguo (o los archiva si se quedan vacíos) y borra su perfil, sus datos privados y su
+    foto de perfil.
     """
     if req.auth is None:
         raise https_fn.HttpsError(https_fn.FunctionsErrorCode.UNAUTHENTICATED, "Inicia sesión primero.")
@@ -417,6 +427,7 @@ def delete_account(req: https_fn.CallableRequest) -> dict:
         proof.reference.delete()
     client.recursive_delete(client.collection("users").document(uid))
     client.collection("admins").document(uid).delete()
+    delete_user_files(uid)
     auth.delete_user(uid)
     logger.info(f"Cuenta eliminada: {uid}")
     return {"deleted": True}
