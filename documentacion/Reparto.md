@@ -82,7 +82,7 @@
 
 | ID | Tarea | Responsable | Estado |
 |---|---|---|---|
-| P-17 | Perfil |  | ⬜ Pendiente |
+| P-17 | Perfil | Nati | 🟡 En curso |
 | P-18 | Editar perfil |  | ⬜ Pendiente |
 | P-19 | Galería personal |  | ⬜ Pendiente |
 | P-20 | Galería de otro usuario |  | ⬜ Pendiente |
