@@ -26,7 +26,9 @@ data class HomeChallengeItem(
     val closesAt: Long,
     val participantsText: String,
     val alreadySubmitted: Boolean,
-    val isOpen: Boolean
+    val isOpen: Boolean,
+    /** Fracción (0..1) de miembros del grupo principal que ya han participado. */
+    val participation: Float? = null
 )
 
 data class HomeActivityItem(
@@ -42,6 +44,7 @@ data class HomeActivityItem(
 data class HomeUiState(
     val isLoading: Boolean = true,
     val error: String? = null,
+    val userName: String = "",
     val groups: List<HomeGroupItem> = emptyList(),
     val challenge: HomeChallengeItem? = null,
     val activity: List<HomeActivityItem> = emptyList(),

@@ -24,6 +24,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -44,7 +47,8 @@ import com.example.kadai.ui.components.KadaiStatusPill
 import com.example.kadai.ui.components.KadaiTopBar
 import com.example.kadai.ui.components.ProofMedia
 import com.example.kadai.ui.components.ReactionBar
-import com.example.kadai.ui.components.VoteButtons
+import com.example.kadai.ui.components.SwipeToVote
+import com.example.kadai.ui.components.VoteStampOverlay
 import com.example.kadai.ui.theme.Background
 import com.example.kadai.ui.theme.ErrorColor
 import com.example.kadai.ui.theme.KadaiTheme
@@ -117,6 +121,9 @@ fun ProofDetailScreen(
             }
         )
 
+        // Progreso del gesto de voto: la foto se inclina hacia el lado al que se desliza.
+        val voteProgress = remember { mutableFloatStateOf(0f) }
+
         when {
             state.isLoading -> KadaiLoadingState(message = "Cargando la prueba…")
             state.error != null -> KadaiErrorState(message = state.error, onRetry = onRetry)
@@ -129,14 +136,25 @@ fun ProofDetailScreen(
                     item { KadaiActionError(message = message, onDismiss = onDismissActionError) }
                 }
                 item {
-                    ProofMedia(
-                        storagePath = state.storagePath,
-                        mediaType = state.mediaType,
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(400.dp),
-                        playable = true
-                    )
+                            .height(400.dp)
+                            .graphicsLayer {
+                                val p = voteProgress.floatValue
+                                translationX = p * 14.dp.toPx()
+                                // El vídeo se pinta en un SurfaceView, que no admite rotación.
+                                if (state.mediaType == MediaType.PHOTO) rotationZ = p * 2.5f
+                            }
+                    ) {
+                        ProofMedia(
+                            storagePath = state.storagePath,
+                            mediaType = state.mediaType,
+                            modifier = Modifier.fillMaxSize(),
+                            playable = true
+                        )
+                        VoteStampOverlay(progress = { voteProgress.floatValue })
+                    }
                 }
 
                 item {
@@ -212,12 +230,14 @@ fun ProofDetailScreen(
                                 )
                             }
                         } else {
-                            VoteButtons(
+                            SwipeToVote(
                                 positiveVotes = state.positiveVotes,
                                 negativeVotes = state.negativeVotes,
                                 userVote = state.userVote,
                                 enabled = state.isOpen,
-                                onVote = onVote
+                                onVote = onVote,
+                                showHint = true,
+                                onDragProgress = { voteProgress.floatValue = it }
                             )
                         }
                     }

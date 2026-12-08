@@ -8,10 +8,10 @@
             <InsightsFilterSettings>
               <option name="connection">
                 <ConnectionSetting>
-                  <option name="appId" value="PLACEHOLDER" />
-                  <option name="mobileSdkAppId" value="" />
-                  <option name="projectId" value="" />
-                  <option name="projectNumber" value="" />
+                  <option name="appId" value="com.example.kadai" />
+                  <option name="mobileSdkAppId" value="1:751557977234:android:6be9490efe53bcbfcff24b" />
+                  <option name="projectId" value="kodai-pamn" />
+                  <option name="projectNumber" value="751557977234" />
                 </ConnectionSetting>
               </option>
               <option name="signal" value="SIGNAL_UNSPECIFIED" />

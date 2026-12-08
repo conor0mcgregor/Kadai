@@ -115,10 +115,12 @@ class HomeViewModel(application: Application) : KadaiViewModel(application) {
             snapshot.proofs.byGroup[stat.group.groupId].orEmpty().size
         } ?: 0
         val activity = buildActivity(snapshot, memberships, groups, now)
+        val userName = userRepository.getUser(currentUserId)?.username.orEmpty()
 
         return HomeUiState(
             isLoading = false,
             error = null,
+            userName = userName,
             groups = groupStats.map { stat ->
                 HomeGroupItem(
                     id = stat.group.groupId,
@@ -142,7 +144,10 @@ class HomeViewModel(application: Application) : KadaiViewModel(application) {
                         "$participants de ${primaryGroup.memberCount} han participado"
                     },
                     alreadySubmitted = snapshot.proofs.mine != null,
-                    isOpen = daily.status == DailyChallengeStatus.OPEN && daily.closesAt > now
+                    isOpen = daily.status == DailyChallengeStatus.OPEN && daily.closesAt > now,
+                    participation = primaryGroup
+                        ?.takeIf { it.memberCount > 0 }
+                        ?.let { (participants.toFloat() / it.memberCount).coerceIn(0f, 1f) }
                 )
             },
             activity = activity,

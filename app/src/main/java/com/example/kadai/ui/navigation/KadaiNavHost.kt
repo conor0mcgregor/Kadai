@@ -1,6 +1,14 @@
 package com.example.kadai.ui.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
+import androidx.navigation.NavBackStackEntry
+import com.example.kadai.ui.components.KadaiMotion
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -37,6 +45,16 @@ import com.example.kadai.ui.screens.proof.ProofDetailRoute
 import com.example.kadai.ui.screens.splash.SplashDestination
 import com.example.kadai.ui.screens.splash.SplashRoute
 
+private val TabRoutes = setOf(Routes.HOME, Routes.GROUPS, Routes.NOTIFICATIONS, Routes.PROFILE)
+
+/** Entre pestañas de la barra inferior no hay jerarquía, así que se funden sin desplazarse. */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.isTabSwitch(): Boolean =
+    initialState.destination.route in TabRoutes && targetState.destination.route in TabRoutes
+
+private fun tabFadeIn(): EnterTransition = fadeIn(tween(220, delayMillis = 60))
+
+private fun tabFadeOut(): ExitTransition = fadeOut(tween(120))
+
 /**
  * Grafo de navegación centralizado de Kadai.
  *
@@ -50,7 +68,36 @@ fun KadaiNavHost(
 ) {
     NavHost(
         navController = navController,
-        startDestination = startDestination
+        startDestination = startDestination,
+        enterTransition = {
+            if (isTabSwitch()) tabFadeIn() else slideIntoContainer(
+                towards = AnimatedContentTransitionScope.SlideDirection.Start,
+                animationSpec = KadaiMotion.standard(),
+                initialOffset = { it / 8 }
+            ) + fadeIn(tween(220))
+        },
+        exitTransition = {
+            if (isTabSwitch()) tabFadeOut() else slideOutOfContainer(
+                towards = AnimatedContentTransitionScope.SlideDirection.Start,
+                animationSpec = KadaiMotion.standard(),
+                targetOffset = { it / 16 }
+            ) + fadeOut(tween(160))
+        },
+        // Al volver se recorre el mismo camino a la inversa: lo que entró por la derecha sale por ella.
+        popEnterTransition = {
+            if (isTabSwitch()) tabFadeIn() else slideIntoContainer(
+                towards = AnimatedContentTransitionScope.SlideDirection.End,
+                animationSpec = KadaiMotion.standard(),
+                initialOffset = { it / 16 }
+            ) + fadeIn(tween(220))
+        },
+        popExitTransition = {
+            if (isTabSwitch()) tabFadeOut() else slideOutOfContainer(
+                towards = AnimatedContentTransitionScope.SlideDirection.End,
+                animationSpec = KadaiMotion.standard(),
+                targetOffset = { it / 8 }
+            ) + fadeOut(tween(160))
+        }
     ) {
         composable(Routes.SPLASH) {
             SplashRoute(

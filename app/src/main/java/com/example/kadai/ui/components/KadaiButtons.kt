@@ -3,7 +3,6 @@ package com.example.kadai.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -42,6 +41,7 @@ fun KadaiPrimaryButton(
     val isEnabled = enabled && !loading
     Box(
         modifier = modifier
+            .pressable(enabled = isEnabled, shape = ButtonShape, onClick = onClick)
             .fillMaxWidth()
             .height(54.dp)
             .clip(ButtonShape)
@@ -51,8 +51,7 @@ fun KadaiPrimaryButton(
                 } else {
                     Brush.linearGradient(colors = listOf(Color(0xFF3A2D5F), Color(0xFF3A2D5F)))
                 }
-            )
-            .clickable(enabled = isEnabled) { onClick() },
+            ),
         contentAlignment = Alignment.Center
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -83,12 +82,12 @@ fun KadaiSecondaryButton(
 ) {
     Box(
         modifier = modifier
+            .pressable(enabled = enabled, shape = ButtonShape, onClick = onClick)
             .fillMaxWidth()
             .height(52.dp)
             .clip(ButtonShape)
             .background(if (enabled) Surface else Surface.copy(alpha = 0.5f))
-            .border(BorderStroke(1.dp, Border), ButtonShape)
-            .clickable(enabled = enabled) { onClick() },
+            .border(BorderStroke(1.dp, Border), ButtonShape),
         contentAlignment = Alignment.Center
     ) {
         Text(

@@ -33,6 +33,17 @@
     <string name="home_no_groups_message">Crea uno o únete con un código para empezar a competir.</string>
     <string name="home_create_first_group">Crear mi primer grupo</string>
     <string name="home_challenge_active">ACTIVO</string>
+    <string name="home_greeting_morning">Buenos días</string>
+    <string name="home_greeting_afternoon">Buenas tardes</string>
+    <string name="home_greeting_evening">Buenas noches</string>
+    <string name="home_greeting_with_name">%1$s, %2$s</string>
+    <string name="home_avatar_description">Tu avatar</string>
+    <string name="home_members_one">1 miembro</string>
+    <string name="home_members_many">%1$d miembros</string>
+    <string name="home_points">%1$d pts</string>
+    <string name="home_activity_action">subió su prueba</string>
+    <string name="home_activity_photo">Foto</string>
+    <string name="home_activity_video">Vídeo</string>
     <string name="nav_home">Inicio</string>
     <string name="nav_groups">Grupos</string>
     <string name="nav_daily_challenge">Reto del día</string>
