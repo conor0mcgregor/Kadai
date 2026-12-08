@@ -20,7 +20,9 @@ data class AdminChallengesUiState(
     val filter: ChallengeStatus = ChallengeStatus.PENDING,
     val challenges: List<Challenge> = emptyList(),
     val authorNames: Map<String, String> = emptyMap(),
-    val updatingId: String? = null
+    val updatingId: String? = null,
+    val isPublishing: Boolean = false,
+    val message: String? = null
 ) {
     val visible: List<Challenge> get() = challenges.filter { it.status == filter }
     fun countOf(status: ChallengeStatus) = challenges.count { it.status == status }
@@ -54,6 +56,20 @@ class AdminChallengesViewModel(application: Application) : KadaiViewModel(applic
     fun approve(challengeId: String) = setStatus(challengeId, ChallengeStatus.APPROVED)
 
     fun reject(challengeId: String) = setStatus(challengeId, ChallengeStatus.REJECTED)
+
+    fun publishNow() {
+        if (_state.value.isPublishing) return
+        _state.update { it.copy(isPublishing = true, error = null, message = null) }
+        viewModelScope.launch {
+            runCatching { challengeRepository.publishChallengeNow() }
+                .onSuccess { _state.update { it.copy(isPublishing = false, message = "Reto publicado. El anterior se ha cerrado.") } }
+                .onFailure { failure ->
+                    _state.update {
+                        it.copy(isPublishing = false, error = failure.message ?: "No se pudo publicar el reto.")
+                    }
+                }
+        }
+    }
 
     private fun setStatus(challengeId: String, status: ChallengeStatus) {
         if (_state.value.updatingId != null) return

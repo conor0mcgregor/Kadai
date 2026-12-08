@@ -1,12 +1,44 @@
 rules_version = '2';
 
-// Craft rules based on data in your Firestore database
-// allow write: if firestore.get(
-//    /databases/(default)/documents/users/$(request.auth.uid)).data.isAdmin;
+// Reglas de Cloud Storage de KADAI.
+// Los archivos se muestran con la URL de descarga (con token) guardada en Firestore,
+// así que leer directamente por ruta solo lo necesita quien sube el archivo.
 service firebase.storage {
   match /b/{bucket}/o {
-    match /{allPaths=**} {
-      allow read, write: if false;
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isImage(maxMb) {
+      return request.resource.contentType.matches('image/.*')
+        && request.resource.size <= maxMb * 1024 * 1024;
+    }
+
+    function isVideo(maxMb) {
+      return request.resource.contentType.matches('video/.*')
+        && request.resource.size <= maxMb * 1024 * 1024;
+    }
+
+    // Pruebas (D-08): foto ≤ 10 MB o vídeo ≤ 50 MB, solo mientras el reto está abierto.
+    match /proofs/{dailyId}/{userId}/{fileName} {
+      allow read, delete: if signedIn() && request.auth.uid == userId;
+      allow create: if signedIn() && request.auth.uid == userId
+        && (isImage(10) || isVideo(50))
+        && firestore.get(/databases/(default)/documents/dailyChallenges/$(dailyId)).data.status == 'OPEN';
+    }
+
+    // Foto de perfil.
+    match /users/{userId}/avatar/{fileName} {
+      allow read, delete: if signedIn() && request.auth.uid == userId;
+      allow create: if signedIn() && request.auth.uid == userId && isImage(5);
+    }
+
+    // Portada del grupo: solo su administrador.
+    match /groups/{groupId}/cover/{fileName} {
+      allow read: if signedIn();
+      allow create: if signedIn() && isImage(5)
+        && firestore.get(/databases/(default)/documents/groups/$(groupId)).data.adminId == request.auth.uid;
     }
   }
 }

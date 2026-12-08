@@ -1,9 +1,324 @@
 rules_version = '2';
 
+// Reglas de seguridad de KADAI.
+//
+// Principios:
+// - Todo está cerrado salvo lo que se abre explícitamente.
+// - La pertenencia a un grupo se comprueba con `groups/{g}.memberIds` (una sola lectura).
+// - Las horas oficiales las fija el servidor: los campos de fecha deben ser `request.time`.
+// - Publicación y cierre de retos, validaciones, puntuaciones, rachas y notificaciones
+//   solo los escriben las Cloud Functions (Admin SDK, que no pasa por estas reglas).
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if false;
+
+    // ---------- Utilidades ----------
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function me() {
+      return request.auth.uid;
+    }
+
+    function docPath(path) {
+      return /databases/$(database)/documents/$(path);
+    }
+
+    function isAppAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(me()));
+    }
+
+    function groupOf(groupId) {
+      return get(/databases/$(database)/documents/groups/$(groupId)).data;
+    }
+
+    function groupAfter(groupId) {
+      return getAfter(/databases/$(database)/documents/groups/$(groupId)).data;
+    }
+
+    function isMember(groupId) {
+      return signedIn() && me() in groupOf(groupId).memberIds;
+    }
+
+    function dailyIsOpen(dailyId) {
+      return get(/databases/$(database)/documents/dailyChallenges/$(dailyId)).data.status == 'OPEN';
+    }
+
+    function changedOnly(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    function isNow(field) {
+      return request.resource.data[field] == request.time;
+    }
+
+    function isText(value, min, max) {
+      return value is string && value.size() >= min && value.size() <= max;
+    }
+
+    function isOptionalText(value, max) {
+      return value == null || (value is string && value.size() <= max);
+    }
+
+    // ---------- Usuarios ----------
+
+    match /users/{userId} {
+      // Nombre y foto son públicos para los usuarios de la app (se muestran en los grupos).
+      allow read: if signedIn();
+
+      allow create: if signedIn() && me() == userId
+        && request.resource.data.keys().hasOnly(['username', 'photoUrl', 'createdAt', 'streak'])
+        && isText(request.resource.data.username, 3, 20)
+        && isOptionalText(request.resource.data.photoUrl, 2048)
+        && request.resource.data.streak == 0
+        && isNow('createdAt');
+
+      // La racha la mantiene el backend: el usuario solo cambia su nombre y su foto.
+      allow update: if signedIn() && me() == userId
+        && changedOnly(['username', 'photoUrl', 'updatedAt'])
+        && isText(request.resource.data.username, 3, 20)
+        && isOptionalText(request.resource.data.photoUrl, 2048)
+        && isNow('updatedAt');
+
+      match /favorites/{proofId} {
+        allow read, delete: if signedIn() && me() == userId;
+        allow create: if signedIn() && me() == userId
+          && request.resource.data.keys().hasOnly(['groupId', 'savedAt'])
+          && isNow('savedAt')
+          && isMember(request.resource.data.groupId);
+      }
+
+      match /notifications/{notificationId} {
+        allow read: if signedIn() && me() == userId;
+        allow update: if signedIn() && me() == userId
+          && changedOnly(['readAt'])
+          && isNow('readAt');
+      }
+
+      match /devices/{token} {
+        allow read, delete: if signedIn() && me() == userId;
+        allow create, update: if signedIn() && me() == userId
+          && request.resource.data.keys().hasOnly(['platform', 'updatedAt'])
+          && request.resource.data.platform == 'android'
+          && isNow('updatedAt');
+      }
+    }
+
+    // Administradores de la app: se dan de alta desde la consola o con el script de seed.
+    match /admins/{userId} {
+      allow get: if signedIn() && me() == userId;
+    }
+
+    // ---------- Grupos ----------
+
+    match /inviteCodes/{code} {
+      allow get: if signedIn();
+      // Solo el administrador del grupo reserva un código, en el mismo lote que el grupo.
+      allow create: if signedIn()
+        && code.matches('^[A-Z0-9]{1,12}$')
+        && request.resource.data.keys().hasOnly(['groupId'])
+        && groupAfter(request.resource.data.groupId).adminId == me()
+        && groupAfter(request.resource.data.groupId).inviteCode == code;
+      allow delete: if signedIn() && groupOf(resource.data.groupId).adminId == me();
+    }
+
+    match /groups/{groupId} {
+      // Cualquiera con sesión puede ver un grupo concreto (vista previa antes de unirse
+      // con su código); solo se listan los grupos propios.
+      allow get: if signedIn();
+      allow list: if signedIn() && me() in resource.data.memberIds;
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+             'name', 'description', 'photoUrl', 'adminId', 'createdAt', 'status',
+             'inviteCode', 'memberIds', 'memberCount'])
+        && request.resource.data.adminId == me()
+        && request.resource.data.memberIds == [me()]
+        && request.resource.data.memberCount == 1
+        && request.resource.data.status == 'ACTIVE'
+        && request.resource.data.photoUrl == null
+        && isText(request.resource.data.name, 3, 30)
+        && isOptionalText(request.resource.data.description, 120)
+        && isNow('createdAt')
+        && getAfter(docPath('inviteCodes/' + request.resource.data.inviteCode)).data.groupId == groupId
+        && existsAfter(docPath('groups/' + groupId + '/members/' + me()));
+
+      // Edición y archivado por el administrador.
+      allow update: if signedIn() && resource.data.adminId == me()
+        && changedOnly(['name', 'description', 'photoUrl', 'inviteCode', 'status'])
+        && request.resource.data.status in ['ACTIVE', 'ARCHIVED']
+        && isText(request.resource.data.name, 3, 30)
+        && isOptionalText(request.resource.data.description, 120)
+        && isOptionalText(request.resource.data.photoUrl, 2048)
+        && (request.resource.data.inviteCode == resource.data.inviteCode
+            || getAfter(docPath('inviteCodes/' + request.resource.data.inviteCode)).data.groupId == groupId);
+
+      // Unirse con el código de invitación vigente.
+      allow update: if signedIn()
+        && resource.data.status == 'ACTIVE'
+        && changedOnly(['memberIds', 'memberCount'])
+        && !(me() in resource.data.memberIds)
+        && request.resource.data.memberIds.toSet() == resource.data.memberIds.toSet().union([me()].toSet())
+        && request.resource.data.memberCount == resource.data.memberCount + 1
+        && getAfter(docPath('groups/' + groupId + '/members/' + me())).data.status == 'ACTIVE'
+        && getAfter(docPath('groups/' + groupId + '/members/' + me())).data.inviteCode == resource.data.inviteCode;
+
+      // Abandonar (uno mismo) o expulsar (el administrador, que no puede expulsarse).
+      allow update: if signedIn()
+        && changedOnly(['memberIds', 'memberCount'])
+        && resource.data.memberIds.toSet().difference(request.resource.data.memberIds.toSet()).size() == 1
+        && request.resource.data.memberIds.toSet().difference(resource.data.memberIds.toSet()).size() == 0
+        && request.resource.data.memberCount == resource.data.memberCount - 1
+        && !(resource.data.adminId in resource.data.memberIds.toSet().difference(request.resource.data.memberIds.toSet()))
+        && (resource.data.memberIds.toSet().difference(request.resource.data.memberIds.toSet()).hasOnly([me()])
+            || resource.data.adminId == me());
+
+      allow delete: if false;
+
+      match /members/{memberId} {
+        allow read: if isMember(groupId);
+        allow get: if signedIn() && me() == memberId;
+
+        // Alta del administrador al crear el grupo.
+        allow create: if signedIn() && memberId == me()
+          && !exists(docPath('groups/' + groupId))
+          && groupAfter(groupId).adminId == me()
+          && request.resource.data.keys().hasOnly(['userId', 'role', 'status', 'joinedAt', 'leftAt'])
+          && request.resource.data.userId == me()
+          && request.resource.data.role == 'ADMIN'
+          && request.resource.data.status == 'ACTIVE'
+          && request.resource.data.leftAt == null
+          && isNow('joinedAt');
+
+        // Alta o reincorporación de un miembro con el código del grupo.
+        allow create, update: if signedIn() && memberId == me()
+          && (resource == null || resource.data.status == 'INACTIVE')
+          && groupOf(groupId).status == 'ACTIVE'
+          && request.resource.data.keys().hasOnly(['userId', 'role', 'status', 'joinedAt', 'leftAt', 'inviteCode'])
+          && request.resource.data.userId == me()
+          && request.resource.data.role == 'MEMBER'
+          && request.resource.data.status == 'ACTIVE'
+          && request.resource.data.leftAt == null
+          && request.resource.data.inviteCode == groupOf(groupId).inviteCode
+          && isNow('joinedAt')
+          && me() in groupAfter(groupId).memberIds;
+
+        // Baja: el propio miembro o el administrador. El historial se conserva (RF-26).
+        allow update: if signedIn()
+          && resource.data.status == 'ACTIVE'
+          && memberId != groupOf(groupId).adminId
+          && (memberId == me() || groupOf(groupId).adminId == me())
+          && changedOnly(['status', 'leftAt'])
+          && request.resource.data.status == 'INACTIVE'
+          && isNow('leftAt')
+          && !(memberId in groupAfter(groupId).memberIds);
+      }
+
+      // Copia de la prueba compartida con el grupo: debe ser idéntica a la canónica,
+      // escrita en el mismo lote (así hereda todas sus validaciones).
+      match /proofs/{proofId} {
+        allow read: if isMember(groupId);
+        allow create, update: if isMember(groupId)
+          && request.resource.data.userId == me()
+          && request.resource.data == getAfter(docPath('proofs/' + proofId)).data;
+
+        match /reactions/{reactionId} {
+          allow read: if isMember(groupId);
+          allow create: if isMember(groupId)
+            && request.resource.data.keys().hasOnly(['userId', 'type', 'createdAt'])
+            && request.resource.data.userId == me()
+            && request.resource.data.type in ['FIRE', 'CLAP', 'ROCKET', 'HEART', 'LAUGH']
+            && reactionId == me() + '_' + request.resource.data.type
+            && isNow('createdAt');
+          allow delete: if isMember(groupId) && resource.data.userId == me();
+        }
+      }
+
+      // Un voto por miembro y prueba; se puede cambiar mientras el reto está abierto.
+      match /votes/{voteId} {
+        allow read: if isMember(groupId);
+        allow create: if validVote(groupId, voteId) && isNow('createdAt');
+        allow update: if validVote(groupId, voteId)
+          && request.resource.data.createdAt == resource.data.createdAt;
+      }
+
+      // Resultados calculados por el backend al cerrar cada reto.
+      match /validations/{proofId} {
+        allow read: if isMember(groupId);
+      }
+
+      match /scores/{scoreId} {
+        allow read: if isMember(groupId);
+      }
+    }
+
+    function validVote(groupId, voteId) {
+      let data = request.resource.data;
+      let proof = get(docPath('groups/' + groupId + '/proofs/' + data.proofId)).data;
+      return isMember(groupId)
+        && data.keys().hasOnly(['proofId', 'userId', 'isPositive', 'createdAt', 'updatedAt'])
+        && data.userId == me()
+        && data.isPositive is bool
+        && voteId == data.proofId + '_' + me()
+        && isNow('updatedAt')
+        && proof.userId != me()
+        && dailyIsOpen(proof.dailyChallengeId);
+    }
+
+    // ---------- Pruebas (copia canónica, privada del autor) ----------
+
+    match /proofs/{proofId} {
+      // Id = `{dailyId}_{uid}`; el dailyId es `AAAA-MM-DD` o `AAAA-MM-DD-N` (publicación manual).
+      allow get: if signedIn() && proofId.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}(-[0-9]+)?_' + me() + '$');
+      allow list: if signedIn() && resource.data.userId == me();
+
+      allow create: if validProof(proofId) && isNow('submittedAt');
+      allow update: if validProof(proofId)
+        && resource.data.userId == me()
+        && request.resource.data.submittedAt == resource.data.submittedAt;
+    }
+
+    function validProof(proofId) {
+      let data = request.resource.data;
+      return signedIn()
+        && data.keys().hasOnly([
+             'dailyChallengeId', 'userId', 'mediaType', 'storagePath', 'mediaUrl',
+             'submittedAt', 'updatedAt'])
+        && data.userId == me()
+        && proofId == data.dailyChallengeId + '_' + me()
+        && data.mediaType in ['PHOTO', 'VIDEO']
+        && data.storagePath.matches('^proofs/' + data.dailyChallengeId + '/' + me() + '/.+')
+        && isText(data.mediaUrl, 1, 2048)
+        && isNow('updatedAt')
+        && dailyIsOpen(data.dailyChallengeId);
+    }
+
+    // ---------- Retos ----------
+
+    match /challenges/{challengeId} {
+      allow get: if signedIn();
+      allow list: if isAppAdmin();
+
+      // Propuestas de los usuarios: siempre pendientes de revisión (doc §5.9).
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['title', 'description', 'category', 'createdBy', 'status', 'createdAt'])
+        && request.resource.data.createdBy == me()
+        && request.resource.data.status == 'PENDING'
+        && isText(request.resource.data.title, 4, 80)
+        && isText(request.resource.data.description, 12, 400)
+        && isOptionalText(request.resource.data.category, 40)
+        && isNow('createdAt');
+
+      allow update: if isAppAdmin()
+        && changedOnly(['status', 'reviewedBy', 'reviewedAt'])
+        && request.resource.data.status in ['PENDING', 'APPROVED', 'REJECTED']
+        && request.resource.data.reviewedBy == me()
+        && isNow('reviewedAt');
+    }
+
+    match /dailyChallenges/{dailyId} {
+      allow read: if signedIn();
     }
   }
 }

@@ -1,0 +1,30 @@
+"""Catálogo inicial de retos aprobados. Se carga automáticamente si la colección
+`challenges` está vacía, para que la app funcione desde el primer despliegue."""
+
+SEED_CHALLENGES = [
+    ("seed_001", "Foto con un desconocido", "Hazte una foto sonriendo junto a alguien que no conocías hoy.", "Social"),
+    ("seed_002", "20 sentadillas", "Graba un vídeo haciendo 20 sentadillas seguidas.", "Deporte"),
+    ("seed_003", "Tu desayuno más sano", "Fotografía un desayuno equilibrado preparado por ti.", "Salud"),
+    ("seed_004", "Atardecer", "Captura el atardecer desde donde estés.", "Naturaleza"),
+    ("seed_005", "Baila 10 segundos", "Graba 10 segundos bailando tu canción favorita.", "Diversión"),
+    ("seed_006", "Lee 10 páginas", "Hazte una foto con el libro que estás leyendo y la página en la que vas.", "Cultura"),
+    ("seed_007", "Algo de color morado", "Encuentra algo morado fuera de casa y fotografíalo.", "Creatividad"),
+    ("seed_008", "Plancha de 45 segundos", "Graba un vídeo aguantando una plancha 45 segundos.", "Deporte"),
+    ("seed_009", "Ordena tu escritorio", "Foto del antes y el después de tu mesa de trabajo.", "Hábitos"),
+    ("seed_010", "Cocina algo nuevo", "Prepara una receta que nunca hayas hecho y enséñala.", "Cocina"),
+    ("seed_011", "Paseo de 2 km", "Captura de tu ruta o una foto a mitad del paseo.", "Salud"),
+    ("seed_012", "Retrato de tu mascota", "Haz el mejor retrato posible de una mascota.", "Diversión"),
+    ("seed_013", "Arte callejero", "Fotografía un grafiti o mural de tu ciudad.", "Cultura"),
+    ("seed_014", "Una planta", "Foto de una planta que te llame la atención.", "Naturaleza"),
+    ("seed_015", "Selfie con tu bebida favorita", "Un selfie brindando con lo que más te gusta beber.", "Social"),
+    ("seed_016", "Malabares con 3 objetos", "Intenta hacer malabares 5 segundos y grábalo.", "Diversión"),
+    ("seed_017", "Reflejos", "Haz una foto creativa usando un reflejo.", "Creatividad"),
+    ("seed_018", "Hidratación", "Demuestra que has bebido 2 litros de agua hoy.", "Salud"),
+    ("seed_019", "Escaleras", "Sube 5 pisos por las escaleras y grábalo.", "Deporte"),
+    ("seed_020", "Sombra divertida", "Crea una figura con tu sombra y fotografíala.", "Creatividad"),
+    ("seed_021", "Llamada a un familiar", "Foto de la pantalla tras hablar 5 minutos con un familiar.", "Social"),
+    ("seed_022", "Postre casero", "Prepara un postre y enséñalo antes de comerlo.", "Cocina"),
+    ("seed_023", "Vista desde lo alto", "Fotografía tu ciudad desde un sitio elevado.", "Naturaleza"),
+    ("seed_024", "10 flexiones", "Graba un vídeo haciendo 10 flexiones.", "Deporte"),
+    ("seed_025", "Tu rincón favorito", "Enseña tu rincón favorito de casa.", "Hábitos"),
+]

@@ -9,6 +9,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.functions.FirebaseFunctions
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
@@ -19,7 +20,8 @@ import kotlinx.coroutines.tasks.await
  */
 class FirebaseChallengeRepository(
     private val firestore: FirebaseFirestore,
-    private val auth: FirebaseAuth
+    private val auth: FirebaseAuth,
+    private val functions: FirebaseFunctions
 ) : ChallengeRepository {
 
     private val challenges get() = firestore.collection(Fs.CHALLENGES)
@@ -73,6 +75,11 @@ class FirebaseChallengeRepository(
                 "reviewedAt" to FieldValue.serverTimestamp()
             )
         ).await()
+    }
+
+    /** La publicación la hace la Cloud Function `publish_now`, que comprueba el rol. */
+    override suspend fun publishChallengeNow() {
+        functions.getHttpsCallable("publish_now").call().await()
     }
 
     private fun DocumentSnapshot.toDaily(): DailyChallenge? {

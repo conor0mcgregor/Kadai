@@ -21,6 +21,13 @@ android {
         // true: Firebase (Auth, Firestore, Storage). false: repositorios en memoria
         // con MockData, útil para desarrollar pantallas o hacer demos sin conexión.
         buildConfigField("boolean", "USE_FIREBASE", "true")
+        // `-Pkadai.emulators=true` conecta la app al Firebase Emulator Suite local
+        // (pruebas de extremo a extremo sin tocar el proyecto real).
+        buildConfigField(
+            "boolean",
+            "USE_EMULATORS",
+            (project.findProperty("kadai.emulators") == "true").toString()
+        )
     }
 
     buildTypes {

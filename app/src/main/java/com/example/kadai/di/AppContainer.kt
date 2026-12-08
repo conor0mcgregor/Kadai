@@ -62,14 +62,22 @@ class AppContainer(
             val auth = FirebaseAuth.getInstance()
             val firestore = FirebaseFirestore.getInstance()
             val functions = FirebaseFunctions.getInstance(FUNCTIONS_REGION)
-            val media = FirebaseMediaStorage(FirebaseStorage.getInstance(), context.contentResolver)
+            val storage = FirebaseStorage.getInstance()
+            if (BuildConfig.USE_EMULATORS) {
+                // 10.0.2.2 es el equipo anfitrión visto desde el emulador de Android.
+                auth.useEmulator(EMULATOR_HOST, 9099)
+                firestore.useEmulator(EMULATOR_HOST, 8080)
+                functions.useEmulator(EMULATOR_HOST, 5001)
+                storage.useEmulator(EMULATOR_HOST, 9199)
+            }
+            val media = FirebaseMediaStorage(storage, context.contentResolver)
             val notifications = FirebaseNotificationRepository(firestore)
             val push = FirebasePushRegistration(FirebaseMessaging.getInstance(), notifications)
 
             userRepository = FirebaseUserRepository(firestore, auth, media)
             authRepository = FirebaseAuthRepository(auth, firestore, functions) { uid -> push.unregister(uid) }
             groupRepository = FirebaseGroupRepository(firestore, media)
-            challengeRepository = FirebaseChallengeRepository(firestore, auth)
+            challengeRepository = FirebaseChallengeRepository(firestore, auth, functions)
             proofRepository = FirebaseProofRepository(firestore, media)
             rankingRepository = FirebaseRankingRepository(firestore)
             notificationRepository = notifications
@@ -96,5 +104,6 @@ class AppContainer(
     private companion object {
         /** Región de las Cloud Functions (misma zona que Firestore, eur3). */
         const val FUNCTIONS_REGION = "europe-west1"
+        const val EMULATOR_HOST = "10.0.2.2"
     }
 }

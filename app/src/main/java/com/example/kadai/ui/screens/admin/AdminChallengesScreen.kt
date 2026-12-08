@@ -34,6 +34,7 @@ import com.example.kadai.ui.components.KadaiCard
 import com.example.kadai.ui.components.KadaiEmptyState
 import com.example.kadai.ui.components.KadaiErrorState
 import com.example.kadai.ui.components.KadaiLoadingState
+import com.example.kadai.ui.components.KadaiSecondaryButton
 import com.example.kadai.ui.components.KadaiStatusPill
 import com.example.kadai.ui.components.KadaiTopBar
 import com.example.kadai.ui.theme.Background
@@ -58,6 +59,7 @@ fun AdminChallengesRoute(
         onFilterChange = viewModel::selectFilter,
         onApprove = viewModel::approve,
         onReject = viewModel::reject,
+        onPublishNow = viewModel::publishNow,
         onRetry = viewModel::retry
     )
 }
@@ -70,6 +72,7 @@ fun AdminChallengesScreen(
     onFilterChange: (ChallengeStatus) -> Unit,
     onApprove: (String) -> Unit,
     onReject: (String) -> Unit,
+    onPublishNow: () -> Unit,
     onRetry: () -> Unit
 ) {
     Column(
@@ -106,6 +109,20 @@ fun AdminChallengesScreen(
                             )
                         )
                     }
+                }
+                KadaiSecondaryButton(
+                    text = if (state.isPublishing) "Publicando…" else "Publicar un reto ahora (demo)",
+                    onClick = onPublishNow,
+                    enabled = !state.isPublishing,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+                )
+                if (state.message != null) {
+                    Text(
+                        state.message,
+                        color = Success,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(horizontal = 20.dp)
+                    )
                 }
                 if (state.error != null) {
                     Text(
@@ -211,6 +228,7 @@ private fun AdminChallengesPreview() {
             onFilterChange = {},
             onApprove = {},
             onReject = {},
+            onPublishNow = {},
             onRetry = {}
         )
     }

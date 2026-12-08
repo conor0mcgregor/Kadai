@@ -23,4 +23,10 @@ interface ChallengeRepository {
     /** Catálogo completo con propuestas, solo para el administrador de la app. */
     fun observeCatalog(): Flow<List<Challenge>>
     suspend fun updateChallengeStatus(challengeId: String, status: ChallengeStatus)
+
+    /**
+     * Publica un reto ahora mismo, cerrando el anterior (solo administradores). Existe
+     * para la demostración; en uso normal la publicación es automática.
+     */
+    suspend fun publishChallengeNow()
 }

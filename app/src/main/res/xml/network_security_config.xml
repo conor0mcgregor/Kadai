@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Todo el tráfico va cifrado (HTTPS). La única excepción es 10.0.2.2, el equipo
+    anfitrión visto desde el emulador de Android, donde corre el Firebase Emulator
+    Suite durante las pruebas locales.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">10.0.2.2</domain>
+    </domain-config>
+</network-security-config>
