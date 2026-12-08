@@ -28,4 +28,6 @@ class FakeUserRepository : UserRepository {
         val user = getUser(uid) ?: return
         saveUser(user.copy(streak = streak))
     }
+
+    override suspend fun isAppAdmin(uid: String): Boolean = uid in MockData.appAdminIds
 }

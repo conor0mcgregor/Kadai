@@ -52,13 +52,15 @@ class ChallengeHistoryViewModel(
             ?: error("El grupo ya no está disponible.")
         val memberIds = groupRepository.getMembershipsForGroup(groupId).map { it.userId }.toSet()
         val history = challengeRepository.getChallengeHistory()
+            .filter { it.publishedAt >= group.createdAt }
             .sortedByDescending { it.publishedAt }
 
         val items = history.map { daily ->
             val challenge = challengeRepository.getChallenge(daily.challengeId)
-            val proofs = proofRepository.observeProofsForChallenge(daily.dailyChallengeId).first()
-            val groupProofs = proofs.filter { it.userId in memberIds }
-            val myProof = proofs.firstOrNull { it.userId == currentUserId }
+            val groupProofs = proofRepository
+                .observeGroupProofs(groupId, daily.dailyChallengeId)
+                .first()
+            val myProof = groupProofs.firstOrNull { it.userId == currentUserId }
             val validation = myProof?.let {
                 proofRepository.getValidationForGroup(it.proofId, groupId)
             }

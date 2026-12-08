@@ -27,4 +27,25 @@ class GroupInviteCodesTest {
         assertEquals("LOSDEL2", uniqueInviteCode("Los del bar", listOf("LOSDEL")))
         assertEquals("LOSDEL", uniqueInviteCode("Los del bar", listOf("OTRO")))
     }
+
+    @Test
+    fun `allocate returns the base code when it is free`() = kotlinx.coroutines.runBlocking {
+        assertEquals("PANDIL", allocateInviteCode("Pandilla") { true })
+    }
+
+    @Test
+    fun `allocate adds a numeric suffix when the base is taken`() = kotlinx.coroutines.runBlocking {
+        val taken = setOf("PANDIL", "PANDIL2")
+        assertEquals("PANDIL3", allocateInviteCode("Pandilla") { it !in taken })
+    }
+
+    @Test
+    fun `allocate falls back to a random code without ambiguous characters`() =
+        kotlinx.coroutines.runBlocking {
+            val code = allocateInviteCode("Pandilla", kotlin.random.Random(42)) { candidate ->
+                !candidate.startsWith("PANDIL")
+            }
+            assertEquals(6, code.length)
+            org.junit.Assert.assertTrue(code.none { it in "01IO" })
+        }
 }

@@ -35,4 +35,7 @@ class FakeNotificationRepository : NotificationRepository {
             else notif
         }.toMutableList()
     }
+
+    /** Sin backend no hay notificaciones push: el token se ignora. */
+    override suspend fun registerPushToken(userId: String, token: String) = Unit
 }

@@ -8,4 +8,6 @@ interface NotificationRepository {
     suspend fun getUnreadCount(userId: String): Int
     suspend fun markAsRead(notificationId: String)
     suspend fun markAllAsRead(userId: String)
+    /** Registra el token del dispositivo para recibir notificaciones push. */
+    suspend fun registerPushToken(userId: String, token: String)
 }

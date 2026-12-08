@@ -66,7 +66,7 @@ class GroupProofsViewModel(
 
     fun toggleReaction(proofId: String, type: ReactionType) {
         viewModelScope.launch {
-            proofRepository.toggleReaction(currentUserId, proofId, type)
+            proofRepository.toggleReaction(currentUserId, proofId, groupId, type)
             load()
         }
     }
@@ -76,7 +76,7 @@ class GroupProofsViewModel(
         job = viewModelScope.launch {
             val daily = challengeRepository.getActiveChallenge()
             val proofsFlow = if (daily == null) flowOf(emptyList()) else {
-                proofRepository.observeProofsForChallenge(daily.dailyChallengeId)
+                proofRepository.observeGroupProofs(groupId, daily.dailyChallengeId)
             }
             combine(proofsFlow, proofRepository.observeVotesForGroup(groupId)) { proofs, votes ->
                 proofs to votes
@@ -121,7 +121,7 @@ class GroupProofsViewModel(
             val negative = proofVotes.count { !it.isPositive }
             val validation = proofRepository.getValidationForGroup(proof.proofId, groupId)
             val author = userRepository.getUser(proof.userId)
-            val reactions = proofRepository.observeReactionsForProof(proof.proofId).first()
+            val reactions = proofRepository.observeReactionsForProof(proof.proofId, groupId).first()
             val counts = ReactionType.entries.associateWith { type ->
                 reactions.count { it.type == type }
             }
@@ -132,7 +132,7 @@ class GroupProofsViewModel(
                 authorName = author?.username ?: "Miembro del grupo",
                 authorInitial = author?.username?.firstOrNull()?.uppercase() ?: "?",
                 mediaType = proof.mediaType,
-                storagePath = proof.storagePath,
+                storagePath = proof.displayLocation,
                 submittedAtText = formatRelativeTime(proof.submittedAt, now),
                 positiveVotes = positive,
                 negativeVotes = negative,

@@ -16,6 +16,7 @@ class SubmitProofViewModel(application: Application) : KadaiViewModel(applicatio
 
     private val challengeRepository = container.challengeRepository
     private val proofRepository = container.proofRepository
+    private val groupRepository = container.groupRepository
 
     private val _state = MutableStateFlow(SubmitProofUiState())
     val state = _state.asStateFlow()
@@ -74,18 +75,16 @@ class SubmitProofViewModel(application: Application) : KadaiViewModel(applicatio
         _state.update { it.copy(isSubmitting = true, submitError = null, validationError = null) }
         viewModelScope.launch {
             runCatching {
-                val now = System.currentTimeMillis()
-                val existing = findMyProof()
-                val proof = Proof(
-                    proofId = existing?.proofId ?: "proof_${current.dailyChallengeId}_$currentUserId",
-                    dailyChallengeId = current.dailyChallengeId,
+                val groupIds = groupRepository.observeGroupsForUser(currentUserId)
+                    .first()
+                    .map { it.groupId }
+                proofRepository.submitProof(
                     userId = currentUserId,
+                    dailyChallengeId = current.dailyChallengeId,
                     mediaType = current.mediaType,
-                    storagePath = requireNotNull(current.pickedLocation),
-                    submittedAt = existing?.submittedAt ?: now,
-                    updatedAt = now
+                    localLocation = requireNotNull(current.pickedLocation),
+                    groupIds = groupIds
                 )
-                proofRepository.submitProof(proof)
             }.onSuccess {
                 _state.update { it.copy(isSubmitting = false, submitted = true) }
             }.onFailure { error ->
@@ -113,7 +112,7 @@ class SubmitProofViewModel(application: Application) : KadaiViewModel(applicatio
                     isOpen = daily.status == DailyChallengeStatus.OPEN &&
                         daily.closesAt > System.currentTimeMillis(),
                     mediaType = existing?.mediaType ?: MediaType.PHOTO,
-                    pickedLocation = existing?.storagePath,
+                    pickedLocation = existing?.displayLocation,
                     pickedName = existing?.storagePath?.substringAfterLast('/'),
                     isReplacing = existing != null
                 )
@@ -131,9 +130,6 @@ class SubmitProofViewModel(application: Application) : KadaiViewModel(applicatio
 
     private suspend fun findMyProof(): Proof? {
         val daily = challengeRepository.getActiveChallenge() ?: return null
-        return proofRepository
-            .observeProofsForChallenge(daily.dailyChallengeId)
-            .first()
-            .firstOrNull { it.userId == currentUserId }
+        return proofRepository.observeMyProof(currentUserId, daily.dailyChallengeId).first()
     }
 }

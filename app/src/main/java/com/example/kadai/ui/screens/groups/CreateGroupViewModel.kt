@@ -7,7 +7,7 @@ import com.example.kadai.domain.model.GroupStatus
 import com.example.kadai.domain.model.MemberRole
 import com.example.kadai.domain.model.Membership
 import com.example.kadai.domain.model.MembershipStatus
-import com.example.kadai.domain.usecase.uniqueInviteCode
+import com.example.kadai.domain.usecase.allocateInviteCode
 import com.example.kadai.ui.base.KadaiViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -58,7 +58,9 @@ class CreateGroupViewModel(application: Application) : KadaiViewModel(applicatio
         _state.update { it.copy(isSubmitting = true, submitError = null) }
         viewModelScope.launch {
             runCatching {
-                val existingCodes = groupRepository.getAllGroups().map { it.inviteCode }
+                val inviteCode = allocateInviteCode(name) { code ->
+                    groupRepository.isInviteCodeAvailable(code)
+                }
                 val groupId = "group_${System.currentTimeMillis()}"
                 val group = Group(
                     groupId = groupId,
@@ -68,7 +70,7 @@ class CreateGroupViewModel(application: Application) : KadaiViewModel(applicatio
                     adminId = currentUserId,
                     createdAt = System.currentTimeMillis(),
                     status = GroupStatus.ACTIVE,
-                    inviteCode = uniqueInviteCode(name, existingCodes)
+                    inviteCode = inviteCode
                 )
                 groupRepository.createGroup(
                     group = group,

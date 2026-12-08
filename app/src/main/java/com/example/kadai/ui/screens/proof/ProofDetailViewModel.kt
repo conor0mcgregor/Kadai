@@ -2,7 +2,6 @@ package com.example.kadai.ui.screens.proof
 
 import android.app.Application
 import androidx.lifecycle.viewModelScope
-import com.example.kadai.domain.model.DailyChallenge
 import com.example.kadai.domain.model.DailyChallengeStatus
 import com.example.kadai.domain.model.Group
 import com.example.kadai.domain.model.ReactionType
@@ -39,7 +38,7 @@ class ProofDetailViewModel(
 
     fun vote(positive: Boolean) {
         val current = _state.value
-        if (!current.isOpen || current.isOwn) return
+        if (!current.isOpen || current.isOwn || resolvedGroupId.isBlank()) return
         viewModelScope.launch {
             val now = System.currentTimeMillis()
             val existing = proofRepository
@@ -62,15 +61,17 @@ class ProofDetailViewModel(
     }
 
     fun toggleReaction(type: ReactionType) {
+        if (resolvedGroupId.isBlank()) return
         viewModelScope.launch {
-            proofRepository.toggleReaction(currentUserId, proofId, type)
+            proofRepository.toggleReaction(currentUserId, proofId, resolvedGroupId, type)
             load()
         }
     }
 
     fun toggleFavorite() {
+        if (resolvedGroupId.isBlank()) return
         viewModelScope.launch {
-            proofRepository.toggleFavorite(currentUserId, proofId)
+            proofRepository.toggleFavorite(currentUserId, proofId, resolvedGroupId)
             load()
         }
     }
@@ -91,32 +92,33 @@ class ProofDetailViewModel(
     }
 
     private suspend fun buildState(): ProofDetailUiState {
-        val proof = proofRepository.getProof(proofId)
-            ?: error("La prueba ya no está disponible.")
-        val daily = findDailyChallenge(proof.dailyChallengeId)
+        val groups = groupRepository.observeGroupsForUser(currentUserId).first()
+        val group = resolveGroup(groups)
+        val proof = proofRepository.getProof(proofId, group?.groupId)
+            ?: error("La prueba ya no está disponible o no compartes grupo con su autor.")
+        val daily = challengeRepository.getDailyChallenge(proof.dailyChallengeId)
             ?: error("No se encontró el reto de esta prueba.")
         val challenge = challengeRepository.getChallenge(daily.challengeId)
-        val groups = groupRepository.observeGroupsForUser(currentUserId).first()
-        val group = resolveGroup(groups, proof.userId)
-            ?: error("No compartes ningún grupo con el autor de esta prueba.")
-        resolvedGroupId = group.groupId
+        resolvedGroupId = group?.groupId.orEmpty()
 
-        val votes = proofRepository.observeVotesForProof(proofId, group.groupId).first()
-        val validation = proofRepository.getValidationForGroup(proofId, group.groupId)
+        val votes = group?.let { proofRepository.observeVotesForProof(proofId, it.groupId).first() }
+            .orEmpty()
+        val validation = group?.let { proofRepository.getValidationForGroup(proofId, it.groupId) }
         val author = userRepository.getUser(proof.userId)
-        val reactions = proofRepository.observeReactionsForProof(proofId).first()
+        val reactions = group?.let { proofRepository.observeReactionsForProof(proofId, it.groupId).first() }
+            .orEmpty()
         val favorites = proofRepository.observeFavoriteProofIds(currentUserId).first()
 
         return ProofDetailUiState(
             isLoading = false,
             proofId = proof.proofId,
-            groupId = group.groupId,
-            groupName = group.name,
+            groupId = group?.groupId.orEmpty(),
+            groupName = group?.name.orEmpty(),
             challengeTitle = challenge?.title ?: "Reto del día",
             authorName = author?.username ?: "Miembro del grupo",
             authorInitial = author?.username?.firstOrNull()?.uppercase() ?: "?",
             mediaType = proof.mediaType,
-            storagePath = proof.storagePath,
+            storagePath = proof.displayLocation,
             submittedAtText = formatRelativeTime(proof.submittedAt),
             isOwn = proof.userId == currentUserId,
             isOpen = daily.status == DailyChallengeStatus.OPEN &&
@@ -137,20 +139,17 @@ class ProofDetailViewModel(
         )
     }
 
-    private suspend fun resolveGroup(groups: List<Group>, authorId: String): Group? {
+    /**
+     * Grupo desde el que se ve la prueba: el pedido por la navegación o, si no se indicó,
+     * el primer grupo del usuario en el que la prueba está compartida.
+     */
+    private suspend fun resolveGroup(groups: List<Group>): Group? {
         if (requestedGroupId.isNotBlank()) {
             return groups.firstOrNull { it.groupId == requestedGroupId }
                 ?: groupRepository.getGroup(requestedGroupId)
         }
         return groups.firstOrNull { group ->
-            groupRepository.getMembershipsForGroup(group.groupId).any { it.userId == authorId }
+            proofRepository.getProof(proofId, group.groupId) != null
         }
-    }
-
-    private suspend fun findDailyChallenge(dailyChallengeId: String): DailyChallenge? {
-        val active = challengeRepository.getActiveChallenge()
-        if (active?.dailyChallengeId == dailyChallengeId) return active
-        return challengeRepository.getChallengeHistory()
-            .firstOrNull { it.dailyChallengeId == dailyChallengeId }
     }
 }

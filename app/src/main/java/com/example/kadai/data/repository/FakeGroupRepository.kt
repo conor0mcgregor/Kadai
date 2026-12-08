@@ -22,14 +22,12 @@ class FakeGroupRepository : GroupRepository {
                 .filter { it.userId == userId && it.status == MembershipStatus.ACTIVE }
                 .map { it.groupId }
             groups.filter { it.groupId in groupIds && it.status == GroupStatus.ACTIVE }
+                .map { it.withMemberCount(memberships) }
         }
     }
 
     override suspend fun getGroup(groupId: String): Group? =
-        groupsState.value.find { it.groupId == groupId }
-
-    override suspend fun getAllGroups(): List<Group> =
-        groupsState.value.filter { it.status == GroupStatus.ACTIVE }
+        groupsState.value.find { it.groupId == groupId }?.withMemberCount(membershipsState.value)
 
     override suspend fun getMembershipsForUser(userId: String): List<Membership> =
         membershipsState.value.filter { it.userId == userId && it.status == MembershipStatus.ACTIVE }
@@ -58,12 +56,16 @@ class FakeGroupRepository : GroupRepository {
     }
 
     override suspend fun deleteGroup(groupId: String) {
-        groupsState.value = groupsState.value.filterNot { it.groupId == groupId }.toMutableList()
-        membershipsState.value =
-            membershipsState.value.filterNot { it.groupId == groupId }.toMutableList()
+        groupsState.value = groupsState.value
+            .map { if (it.groupId == groupId) it.copy(status = GroupStatus.ARCHIVED) else it }
+            .toMutableList()
     }
 
-    override suspend fun addMember(membership: Membership) {
+    override suspend fun addMember(membership: Membership, inviteCode: String) {
+        val group = groupsState.value.find { it.groupId == membership.groupId }
+        require(group != null && group.inviteCode.equals(inviteCode, ignoreCase = true)) {
+            "El código de invitación no es válido."
+        }
         val withoutDuplicates = membershipsState.value.filterNot {
             it.groupId == membership.groupId && it.userId == membership.userId
         }
@@ -87,6 +89,15 @@ class FakeGroupRepository : GroupRepository {
         if (normalized.isEmpty()) return null
         return groupsState.value.find {
             it.status == GroupStatus.ACTIVE && it.inviteCode.trim().uppercase() == normalized
-        }
+        }?.withMemberCount(membershipsState.value)
     }
+
+    override suspend fun isInviteCodeAvailable(inviteCode: String): Boolean =
+        groupsState.value.none { it.inviteCode.equals(inviteCode, ignoreCase = true) }
+
+    private fun Group.withMemberCount(memberships: List<Membership>): Group = copy(
+        memberCount = memberships.count {
+            it.groupId == groupId && it.status == MembershipStatus.ACTIVE
+        }
+    )
 }

@@ -11,6 +11,7 @@ import com.example.kadai.domain.model.Notification
 import com.example.kadai.domain.model.Proof
 import com.example.kadai.domain.usecase.buildGroupRanking
 import com.example.kadai.domain.usecase.formatRelativeTime
+import com.example.kadai.domain.usecase.observeProofsInGroups
 import com.example.kadai.ui.base.KadaiViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -48,16 +49,28 @@ class HomeViewModel(application: Application) : KadaiViewModel(application) {
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun load() {
         loadJob?.cancel()
-        val proofsFlow = challengeRepository.observeActiveChallenge().flatMapLatest { daily ->
-            if (daily == null) flowOf(emptyList())
-            else proofRepository.observeProofsForChallenge(daily.dailyChallengeId)
-        }
+        val groupsFlow = groupRepository.observeGroupsForUser(currentUserId)
+        val activeFlow = challengeRepository.observeActiveChallenge()
+        val proofsFlow = combine(groupsFlow, activeFlow) { groups, daily -> groups to daily }
+            .flatMapLatest { (groups, daily) ->
+                if (daily == null) {
+                    flowOf(ProofsSnapshot(emptyMap(), null))
+                } else {
+                    combine(
+                        proofRepository.observeProofsInGroups(
+                            groups.map { it.groupId },
+                            daily.dailyChallengeId
+                        ),
+                        proofRepository.observeMyProof(currentUserId, daily.dailyChallengeId)
+                    ) { byGroup, mine -> ProofsSnapshot(byGroup, mine) }
+                }
+            }
 
         loadJob = viewModelScope.launch {
             try {
                 combine(
-                    groupRepository.observeGroupsForUser(currentUserId),
-                    challengeRepository.observeActiveChallenge(),
+                    groupsFlow,
+                    activeFlow,
                     proofsFlow,
                     notificationRepository.observeNotifications(currentUserId)
                 ) { groups, daily, proofs, notifications ->
@@ -98,7 +111,7 @@ class HomeViewModel(application: Application) : KadaiViewModel(application) {
         val activeChallenge = snapshot.dailyChallenge
         val challengeContent = activeChallenge?.let { challengeRepository.getChallenge(it.challengeId) }
         val participants = primaryGroup?.let { stat ->
-            snapshot.proofs.count { it.userId in stat.memberIds }
+            snapshot.proofs.byGroup[stat.group.groupId].orEmpty().size
         } ?: 0
         val activity = buildActivity(snapshot, memberships, groups, now)
 
@@ -127,7 +140,7 @@ class HomeViewModel(application: Application) : KadaiViewModel(application) {
                     } else {
                         "$participants de ${primaryGroup.memberCount} han participado"
                     },
-                    alreadySubmitted = snapshot.proofs.any { it.userId == currentUserId },
+                    alreadySubmitted = snapshot.proofs.mine != null,
                     isOpen = daily.status == DailyChallengeStatus.OPEN && daily.closesAt > now
                 )
             },
@@ -180,9 +193,10 @@ class HomeViewModel(application: Application) : KadaiViewModel(application) {
                 }
             }
         }
-        val visibleAuthorIds = memberships.values.flatten().map { it.userId }.toSet()
-        return snapshot.proofs
-            .filter { it.userId != currentUserId && it.userId in visibleAuthorIds }
+        return snapshot.proofs.byGroup.values
+            .flatten()
+            .distinctBy { it.proofId }
+            .filter { it.userId != currentUserId }
             .sortedByDescending { it.updatedAt }
             .take(6)
             .map { proof ->
@@ -206,8 +220,13 @@ class HomeViewModel(application: Application) : KadaiViewModel(application) {
     private data class Snapshot(
         val groups: List<Group>,
         val dailyChallenge: DailyChallenge?,
-        val proofs: List<Proof>,
+        val proofs: ProofsSnapshot,
         val notifications: List<Notification>
+    )
+
+    private data class ProofsSnapshot(
+        val byGroup: Map<String, List<Proof>>,
+        val mine: Proof?
     )
 
     private data class GroupStat(

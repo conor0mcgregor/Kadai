@@ -6,7 +6,7 @@ import com.example.kadai.domain.model.MemberRole
 import com.example.kadai.domain.model.Membership
 import com.example.kadai.domain.model.MembershipStatus
 import com.example.kadai.domain.usecase.buildGroupRanking
-import com.example.kadai.domain.usecase.uniqueInviteCode
+import com.example.kadai.domain.usecase.allocateInviteCode
 import com.example.kadai.ui.base.KadaiViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -94,16 +94,15 @@ class GroupDetailViewModel(
             runCatching {
                 val group = groupRepository.getGroup(groupId)
                     ?: error("El grupo ya no está disponible.")
-                val existingCodes = groupRepository.getAllGroups()
-                    .filter { it.groupId != groupId }
-                    .map { it.inviteCode }
                 groupRepository.updateGroup(
                     group.copy(
                         name = trimmedName,
                         description = description.trim(),
                         photoUrl = photoUrl,
                         inviteCode = group.inviteCode.ifBlank {
-                            uniqueInviteCode(trimmedName, existingCodes)
+                            allocateInviteCode(trimmedName) { code ->
+                                groupRepository.isInviteCodeAvailable(code)
+                            }
                         }
                     )
                 )

@@ -11,6 +11,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -37,47 +40,48 @@ class ChallengeDetailViewModel(
         load()
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     private fun load() {
         job?.cancel()
+        val groupsFlow = groupRepository.observeGroupsForUser(currentUserId)
         job = viewModelScope.launch {
-            combine(
-                challengeRepository.observeActiveChallenge(),
-                groupRepository.observeGroupsForUser(currentUserId),
-                proofRepository.observeProofsForChallenge(dailyChallengeId)
-            ) { daily, groups, proofs -> Triple(daily, groups, proofs) }
-                .collect { (active, groups, proofs) ->
-                    runCatching { buildState(active, groups, proofs) }
-                        .onSuccess { _state.value = it }
-                        .onFailure { error ->
-                            _state.update {
-                                it.copy(
-                                    isLoading = false,
-                                    error = error.message ?: "No se pudo cargar el reto."
-                                )
-                            }
+            combine(challengeRepository.observeActiveChallenge(), groupsFlow) { active, groups ->
+                active to groups
+            }.flatMapLatest { (active, groups) ->
+                val primaryGroupId = groups.firstOrNull()?.groupId
+                val primaryProofs = if (primaryGroupId == null) flowOf(emptyList())
+                else proofRepository.observeGroupProofs(primaryGroupId, dailyChallengeId)
+                combine(
+                    proofRepository.observeMyProof(currentUserId, dailyChallengeId),
+                    primaryProofs
+                ) { mine, groupProofs -> Snapshot(active, groups, mine, groupProofs) }
+            }.collect { snapshot ->
+                runCatching { buildState(snapshot) }
+                    .onSuccess { _state.value = it }
+                    .onFailure { error ->
+                        _state.update {
+                            it.copy(
+                                isLoading = false,
+                                error = error.message ?: "No se pudo cargar el reto."
+                            )
                         }
-                }
+                    }
+            }
         }
     }
 
-    private suspend fun buildState(
-        active: DailyChallenge?,
-        groups: List<Group>,
-        proofs: List<Proof>
-    ): ChallengeDetailUiState {
-        val daily = when {
-            active?.dailyChallengeId == dailyChallengeId -> active
-            else -> challengeRepository.getChallengeHistory()
-                .firstOrNull { it.dailyChallengeId == dailyChallengeId }
-        } ?: error("El reto solicitado ya no está disponible.")
+    private suspend fun buildState(snapshot: Snapshot): ChallengeDetailUiState {
+        val active = snapshot.active
+        val groups = snapshot.groups
+        val daily = active?.takeIf { it.dailyChallengeId == dailyChallengeId }
+            ?: challengeRepository.getDailyChallenge(dailyChallengeId)
+            ?: error("El reto solicitado ya no está disponible.")
+
         val content = challengeRepository.getChallenge(daily.challengeId)
             ?: error("No se encontró el contenido del reto.")
         val primaryGroup = groups.firstOrNull()
-        val myProof = proofs.firstOrNull { it.userId == currentUserId }
-        val memberIds = primaryGroup
-            ?.let { groupRepository.getMembershipsForGroup(it.groupId).map { member -> member.userId } }
-            .orEmpty()
-        val participants = proofs.count { it.userId in memberIds }
+        val myProof = snapshot.myProof
+        val participants = snapshot.primaryGroupProofs.size
 
         return ChallengeDetailUiState(
             isLoading = false,
@@ -96,7 +100,14 @@ class ChallengeDetailViewModel(
             },
             primaryGroupId = primaryGroup?.groupId,
             participantsCount = participants,
-            memberCount = memberIds.size
+            memberCount = primaryGroup?.memberCount ?: 0
         )
     }
+
+    private data class Snapshot(
+        val active: DailyChallenge?,
+        val groups: List<Group>,
+        val myProof: Proof?,
+        val primaryGroupProofs: List<Proof>
+    )
 }

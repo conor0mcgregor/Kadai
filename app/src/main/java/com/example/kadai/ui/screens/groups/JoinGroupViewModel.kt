@@ -60,7 +60,7 @@ class JoinGroupViewModel(application: Application) : KadaiViewModel(application)
                             name = group.name,
                             description = group.description,
                             photoUrl = group.photoUrl,
-                            memberCount = groupRepository.getMembershipsForGroup(group.groupId).size
+                            memberCount = group.memberCount
                         )
                     )
                 }
@@ -90,7 +90,8 @@ class JoinGroupViewModel(application: Application) : KadaiViewModel(application)
                         role = MemberRole.MEMBER,
                         status = MembershipStatus.ACTIVE,
                         joinedAt = System.currentTimeMillis()
-                    )
+                    ),
+                    inviteCode = group.inviteCode
                 )
                 group.groupId
             }.onSuccess { groupId ->

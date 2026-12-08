@@ -13,6 +13,7 @@ data class Notification(
 
 enum class NotificationType {
     NEW_CHALLENGE,
+    NEW_PROOF,
     PROOF_VOTED,
     RANKING_UPDATED,
     CHALLENGE_CLOSED,
