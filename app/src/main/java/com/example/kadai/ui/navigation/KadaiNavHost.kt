@@ -19,15 +19,16 @@ import com.example.kadai.ui.screens.groups.JoinGroupRoute
 import com.example.kadai.ui.screens.groups.ManageMembersRoute
 import com.example.kadai.ui.screens.groups.RankingRoute
 import com.example.kadai.ui.screens.home.HomeRoute
-import com.example.kadai.data.mock.MockData
-import com.example.kadai.ui.screens.profile.ChallengeCatalogScreen
-import com.example.kadai.ui.screens.profile.EditProfileScreen
-import com.example.kadai.ui.screens.profile.FavoritesScreen
-import com.example.kadai.ui.screens.profile.MyGalleryScreen
-import com.example.kadai.ui.screens.profile.NotificationsScreen
-import com.example.kadai.ui.screens.profile.ProfileScreen
-import com.example.kadai.ui.screens.profile.SettingsScreen
-import com.example.kadai.ui.screens.profile.UserGalleryScreen
+import com.example.kadai.ui.screens.admin.AdminChallengesRoute
+import com.example.kadai.ui.screens.notifications.NotificationTarget
+import com.example.kadai.ui.screens.notifications.NotificationsRoute
+import com.example.kadai.ui.screens.profile.EditProfileRoute
+import com.example.kadai.ui.screens.profile.FavoritesRoute
+import com.example.kadai.ui.screens.profile.MyGalleryRoute
+import com.example.kadai.ui.screens.profile.ProfileActions
+import com.example.kadai.ui.screens.profile.ProfileRoute
+import com.example.kadai.ui.screens.profile.SettingsRoute
+import com.example.kadai.ui.screens.profile.UserGalleryRoute
 import com.example.kadai.ui.screens.login.ForgotPasswordRoute
 import com.example.kadai.ui.screens.login.LoginRoute
 import com.example.kadai.ui.screens.login.RegisterRoute
@@ -143,7 +144,8 @@ fun KadaiNavHost(
                     navController.navigate(Routes.GROUPS) {
                         popUpTo(Routes.HOME)
                     }
-                }
+                },
+                onMemberClick = { userId -> navController.navigate(Routes.userGallery(userId)) }
             )
         }
 
@@ -250,33 +252,75 @@ fun KadaiNavHost(
         }
 
         composable(Routes.PROFILE) {
-            ProfileScreen(
-                onEdit = { navController.navigate(Routes.EDIT_PROFILE) },
-                onGallery = { navController.navigate(Routes.MY_GALLERY) },
-                onUserGallery = { navController.navigate("user_gallery/user_sara") },
-                onFavorites = { navController.navigate(Routes.FAVORITES) },
-                onNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
-                onSettings = { navController.navigate(Routes.SETTINGS) },
-                onChallengeCatalog = { navController.navigate(Routes.CHALLENGE_CATALOG) }
+            ProfileRoute(
+                actions = ProfileActions(
+                    onEdit = { navController.navigate(Routes.EDIT_PROFILE) },
+                    onGallery = { navController.navigate(Routes.MY_GALLERY) },
+                    onFavorites = { navController.navigate(Routes.FAVORITES) },
+                    onNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
+                    onSettings = { navController.navigate(Routes.SETTINGS) },
+                    onProposeChallenge = { navController.navigate(Routes.PROPOSE_CHALLENGE) },
+                    onAdminChallenges = { navController.navigate(Routes.ADMIN_CHALLENGES) },
+                    onGroupClick = { groupId -> navController.navigate(Routes.groupDetail(groupId)) }
+                )
             )
         }
+
         composable(Routes.EDIT_PROFILE) {
-            val user = MockData.users.first { it.uid == MockData.currentUserId }
-            EditProfileScreen(user.username, onSave = { navController.popBackStack() }, onCancel = { navController.popBackStack() })
+            EditProfileRoute(onBack = { navController.popBackStack() })
         }
-        composable(Routes.MY_GALLERY) { MyGalleryScreen() }
-        composable(Routes.USER_GALLERY, arguments = listOf(navArgument("userId") { defaultValue = "user_sara" })) { entry ->
-            val userId = entry.arguments?.getString("userId") ?: "user_sara"
-            val user = MockData.users.first { it.uid == userId }
-            UserGalleryScreen(user.username, MockData.proofs.filter { it.userId == userId })
+
+        composable(Routes.MY_GALLERY) {
+            MyGalleryRoute(
+                onBack = { navController.popBackStack() },
+                onProofClick = { proofId, groupId -> navController.navigate(Routes.proofDetail(proofId, groupId)) }
+            )
         }
-        composable(Routes.FAVORITES) { FavoritesScreen() }
-        composable(Routes.NOTIFICATIONS) { NotificationsScreen() }
-        composable(Routes.CHALLENGE_CATALOG) { ChallengeCatalogScreen() }
+
+        composable(Routes.USER_GALLERY) { entry ->
+            val userId = entry.arguments?.getString("userId").orEmpty()
+            UserGalleryRoute(
+                userId = userId,
+                onBack = { navController.popBackStack() },
+                onProofClick = { proofId, groupId -> navController.navigate(Routes.proofDetail(proofId, groupId)) }
+            )
+        }
+
+        composable(Routes.FAVORITES) {
+            FavoritesRoute(
+                onBack = { navController.popBackStack() },
+                onProofClick = { proofId, groupId -> navController.navigate(Routes.proofDetail(proofId, groupId)) }
+            )
+        }
+
+        composable(Routes.NOTIFICATIONS) {
+            NotificationsRoute(
+                onOpen = { target ->
+                    val route = when (target) {
+                        is NotificationTarget.Challenge -> Routes.challengeDetail(target.dailyChallengeId)
+                        is NotificationTarget.Proof -> Routes.proofDetail(target.proofId, target.groupId)
+                        is NotificationTarget.Ranking -> Routes.ranking(target.groupId)
+                        is NotificationTarget.Group -> Routes.groupDetail(target.groupId)
+                    }
+                    navController.navigate(route)
+                }
+            )
+        }
+
+        composable(Routes.ADMIN_CHALLENGES) {
+            AdminChallengesRoute(onBack = { navController.popBackStack() })
+        }
+
         composable(Routes.SETTINGS) {
-            SettingsScreen(onLogout = {
-                navController.navigate(Routes.LOGIN) { popUpTo(Routes.HOME) { inclusive = true } }
-            })
+            SettingsRoute(
+                onBack = { navController.popBackStack() },
+                onSignedOut = {
+                    navController.navigate(Routes.LOGIN) {
+                        popUpTo(navController.graph.id) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
+            )
         }
     }
 }

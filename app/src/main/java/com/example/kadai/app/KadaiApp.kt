@@ -13,6 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -27,14 +29,21 @@ import com.example.kadai.ui.theme.Background
  */
 @Composable
 fun KadaiApp(
-    navController: NavHostController = rememberNavController()
+    navController: NavHostController = rememberNavController(),
+    shellViewModel: KadaiShellViewModel = viewModel()
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
+    val unreadCount by shellViewModel.unreadCount.collectAsStateWithLifecycle()
 
-    // La barra inferior solo aparece en los destinos principales implementados.
-    val mainRoutes = setOf(Routes.HOME, Routes.GROUPS, Routes.PROFILE)
-    val shouldShowBottomBar = currentRoute in mainRoutes
+    // La barra inferior solo aparece en los destinos principales.
+    val tabByRoute = mapOf(
+        Routes.HOME to "home",
+        Routes.GROUPS to "groups",
+        Routes.NOTIFICATIONS to "notifs",
+        Routes.PROFILE to "profile"
+    )
+    val shouldShowBottomBar = currentRoute in tabByRoute
 
     Scaffold(
         containerColor = Background,
@@ -54,28 +63,26 @@ fun KadaiApp(
                         .padding(horizontal = 16.dp, vertical = 12.dp)
                 ) {
                     KadaiBottomNav(
-                        currentRoute = currentRoute ?: Routes.HOME,
-                        notifCount = 0,
-                        availableRoutes = setOf("home", "groups", "challenge", "profile"),
-                        onRouteChange = { route ->
-                            when (route) {
-                                "home" -> navController.navigate(Routes.HOME) {
+                        currentRoute = tabByRoute[currentRoute] ?: "home",
+                        notifCount = unreadCount,
+                        availableRoutes = setOf("home", "groups", "challenge", "notifs", "profile"),
+                        onRouteChange = { tab ->
+                            val target = when (tab) {
+                                "home" -> Routes.HOME
+                                "groups" -> Routes.GROUPS
+                                "notifs" -> Routes.NOTIFICATIONS
+                                "profile" -> Routes.PROFILE
+                                "challenge" -> Routes.CHALLENGE_TODAY
+                                else -> null
+                            }
+                            when (target) {
+                                null -> Unit
+                                Routes.CHALLENGE_TODAY -> navController.navigate(target)
+                                else -> navController.navigate(target) {
                                     popUpTo(Routes.HOME) { saveState = true }
                                     launchSingleTop = true
                                     restoreState = true
                                 }
-                                "groups" -> navController.navigate(Routes.GROUPS) {
-                                    popUpTo(Routes.HOME) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                                "challenge" -> navController.navigate(Routes.CHALLENGE_TODAY)
-                                "profile" -> navController.navigate(Routes.PROFILE) {
-                                    popUpTo(Routes.HOME) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                                else -> Unit
                             }
                         }
                     )

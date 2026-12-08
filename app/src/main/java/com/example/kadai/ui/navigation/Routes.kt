@@ -31,7 +31,7 @@ object Routes {
     const val USER_GALLERY = "user_gallery/{userId}"
     const val FAVORITES = "favorites"
     const val NOTIFICATIONS = "notifications"
-    const val CHALLENGE_CATALOG = "challenge_catalog"
+    const val ADMIN_CHALLENGES = "admin_challenges"
     const val SETTINGS = "settings"
 
     fun userGallery(userId: String) = "user_gallery/$userId"

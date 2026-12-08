@@ -20,3 +20,6 @@ local.properties
 skills-lock.json
 firebase-debug.log
 firebase-debug.*.log
+
+# Caché del compilador de Kotlin
+.kotlin/

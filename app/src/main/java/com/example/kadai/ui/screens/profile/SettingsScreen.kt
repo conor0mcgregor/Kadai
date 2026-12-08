@@ -1,28 +1,178 @@
 package com.example.kadai.ui.screens.profile
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.kadai.BuildConfig
+import com.example.kadai.ui.components.KadaiCard
+import com.example.kadai.ui.components.KadaiPrimaryButton
+import com.example.kadai.ui.components.KadaiSecondaryButton
+import com.example.kadai.ui.components.KadaiTopBar
+import com.example.kadai.ui.theme.Background
+import com.example.kadai.ui.theme.ErrorColor
 import com.example.kadai.ui.theme.KadaiTheme
+import com.example.kadai.ui.theme.PurpleSoft
+import com.example.kadai.ui.theme.Surface
+import com.example.kadai.ui.theme.TextDisabled
+import com.example.kadai.ui.theme.TextPrimary
+import com.example.kadai.ui.theme.TextSecondary
 
 @Composable
-fun SettingsScreen(onLogout: () -> Unit = {}, onDeleteAccount: () -> Unit = {}) {
-    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text("Einstellungen", style = MaterialTheme.typography.headlineSmall)
-        TextButton(onClick = onLogout) { Text("Abmelden") }
-        Button(onClick = onDeleteAccount) { Text("Konto löschen") }
+fun SettingsRoute(
+    onBack: () -> Unit,
+    onSignedOut: () -> Unit,
+    viewModel: SettingsViewModel = viewModel()
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(state.signedOut) { if (state.signedOut) onSignedOut() }
+    SettingsScreen(
+        state = state,
+        onBack = onBack,
+        onSignOut = viewModel::signOut,
+        onDeleteClick = viewModel::askDelete,
+        onDeleteConfirm = viewModel::confirmDelete,
+        onDeleteDismiss = viewModel::dismissDelete
+    )
+}
+
+/** Ajustes de la cuenta y privacidad (P-25). */
+@Composable
+fun SettingsScreen(
+    state: SettingsUiState,
+    onBack: () -> Unit,
+    onSignOut: () -> Unit,
+    onDeleteClick: () -> Unit,
+    onDeleteConfirm: () -> Unit,
+    onDeleteDismiss: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Background)
+    ) {
+        KadaiTopBar(title = "Ajustes", onBack = onBack)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            SettingsSection(Icons.Outlined.Person, "Cuenta") {
+                SettingsText(if (state.email.isBlank()) "Sesión iniciada" else "Sesión iniciada como ${state.email}")
+            }
+            SettingsSection(Icons.Outlined.Lock, "Privacidad") {
+                SettingsText("• Tus pruebas solo las ven los miembros de los grupos en los que estás.")
+                SettingsText("• Si abandonas un grupo, sus miembros dejan de ver tus pruebas nuevas.")
+                SettingsText("• Al eliminar la cuenta se borra tu perfil; las puntuaciones históricas de los grupos se conservan de forma anónima.")
+            }
+            SettingsSection(Icons.Outlined.Info, "Acerca de") {
+                SettingsText("KADAI ${BuildConfig.VERSION_NAME}")
+                SettingsText("Un reto al día con tus amigos.")
+            }
+            if (state.error != null) {
+                Text(state.error, color = ErrorColor, style = MaterialTheme.typography.bodySmall)
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            KadaiSecondaryButton(text = "Cerrar sesión", onClick = onSignOut, enabled = !state.isWorking)
+            KadaiPrimaryButton(
+                text = "Eliminar cuenta",
+                onClick = onDeleteClick,
+                loading = state.isWorking
+            )
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+    }
+
+    if (state.showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = onDeleteDismiss,
+            containerColor = Surface,
+            title = { Text("¿Eliminar tu cuenta?", color = TextPrimary) },
+            text = {
+                Text(
+                    "Esta acción no se puede deshacer. Perderás tu perfil, tu galería y tus favoritos.",
+                    color = TextSecondary
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = onDeleteConfirm) { Text("Eliminar", color = ErrorColor) }
+            },
+            dismissButton = {
+                TextButton(onClick = onDeleteDismiss) { Text("Cancelar", color = PurpleSoft) }
+            }
+        )
     }
 }
 
-@Preview(showBackground = true)
 @Composable
-private fun SettingsScreenPreview() { KadaiTheme { SettingsScreen() } }
+private fun SettingsSection(
+    icon: ImageVector,
+    title: String,
+    content: @Composable () -> Unit
+) {
+    KadaiCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, contentDescription = null, tint = PurpleSoft, modifier = Modifier.size(20.dp))
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(title, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        content()
+    }
+}
+
+@Composable
+private fun SettingsText(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = TextDisabled,
+        modifier = Modifier.padding(vertical = 2.dp)
+    )
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF0F0F12)
+@Composable
+private fun SettingsPreview() {
+    KadaiTheme {
+        SettingsScreen(
+            state = SettingsUiState(email = "alex@kadai.app"),
+            onBack = {},
+            onSignOut = {},
+            onDeleteClick = {},
+            onDeleteConfirm = {},
+            onDeleteDismiss = {}
+        )
+    }
+}

@@ -96,7 +96,8 @@ fun GroupDetailRoute(
     onRanking: (groupId: String) -> Unit,
     onHistory: (groupId: String) -> Unit,
     onGroupProofs: (groupId: String) -> Unit,
-    onGroupGone: () -> Unit
+    onGroupGone: () -> Unit,
+    onMemberClick: (userId: String) -> Unit = {}
 ) {
     val application = LocalContext.current.applicationContext as Application
     val viewModel: GroupDetailViewModel = viewModel(
@@ -117,6 +118,7 @@ fun GroupDetailRoute(
         onRanking = { onRanking(groupId) },
         onHistory = { onHistory(groupId) },
         onGroupProofs = { onGroupProofs(groupId) },
+        onMemberClick = onMemberClick,
         onLeaveGroup = viewModel::leaveGroup,
         onDeleteGroup = viewModel::deleteGroup,
         onUpdateGroup = viewModel::updateGroup,
@@ -135,6 +137,7 @@ fun GroupDetailScreen(
     onHistory: () -> Unit,
     onGroupProofs: () -> Unit,
     onLeaveGroup: () -> Unit,
+    onMemberClick: (String) -> Unit = {},
     onDeleteGroup: () -> Unit,
     onUpdateGroup: (String, String, String?, () -> Unit) -> Unit,
     onDismissError: () -> Unit,
@@ -339,7 +342,10 @@ fun GroupDetailScreen(
                                 initial = member.initial,
                                 roleLabel = member.roleLabel,
                                 isCurrentUser = member.isCurrentUser,
-                                isInactive = member.isInactive
+                                isInactive = member.isInactive,
+                                // P-20: la galería de otro miembro se abre desde su fila.
+                                modifier = if (member.isCurrentUser || member.isInactive) Modifier
+                                else Modifier.clickable { onMemberClick(member.userId) }
                             )
                         }
                     }

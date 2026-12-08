@@ -152,7 +152,7 @@ object MockData {
 
     val notifications = listOf(
         Notification(notificationId = "notif_001", userId = "user_alex", type = NotificationType.NEW_CHALLENGE,    title = "¡Nuevo reto del día!",          body = "Grita en medio de la calle. ¡Atrévete!",        relatedId = "daily_001",  createdAt = System.currentTimeMillis() - 3_600_000L),
-        Notification(notificationId = "notif_002", userId = "user_alex", type = NotificationType.PROOF_VOTED,      title = "María valoró tu prueba",        body = "María R. ha votado positivamente tu prueba.",   relatedId = "proof_001",  createdAt = System.currentTimeMillis() - 1_800_000L),
-        Notification(notificationId = "notif_003", userId = "user_alex", type = NotificationType.REACTION_RECEIVED, title = "Sara reaccionó a tu prueba",   body = "Sara L. reaccionó con 🔥 a tu prueba.",         relatedId = "proof_001",  createdAt = System.currentTimeMillis() - 900_000L,  readAt = System.currentTimeMillis() - 600_000L),
+        Notification(notificationId = "notif_002", userId = "user_alex", type = NotificationType.PROOF_VOTED,      title = "María valoró tu prueba",        body = "María R. ha votado positivamente tu prueba.",   relatedId = "proof_001",  createdAt = System.currentTimeMillis() - 1_800_000L, groupId = "group_pandilla"),
+        Notification(notificationId = "notif_003", userId = "user_alex", type = NotificationType.REACTION_RECEIVED, title = "Sara reaccionó a tu prueba",   body = "Sara L. reaccionó con 🔥 a tu prueba.",         relatedId = "proof_001",  createdAt = System.currentTimeMillis() - 900_000L,  readAt = System.currentTimeMillis() - 600_000L, groupId = "group_pandilla"),
     )
 }

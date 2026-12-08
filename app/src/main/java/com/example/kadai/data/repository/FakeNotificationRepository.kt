@@ -16,12 +16,12 @@ class FakeNotificationRepository : NotificationRepository {
             list.filter { it.userId == userId }.sortedByDescending { it.createdAt }
         }
 
-    override suspend fun getUnreadCount(userId: String): Int =
-        notificationsState.value.count { it.userId == userId && it.readAt == null }
+    override fun observeUnreadCount(userId: String): Flow<Int> =
+        notificationsState.map { list -> list.count { it.userId == userId && it.readAt == null } }
 
-    override suspend fun markAsRead(notificationId: String) {
+    override suspend fun markAsRead(userId: String, notificationId: String) {
         val current = notificationsState.value.toMutableList()
-        val index = current.indexOfFirst { it.notificationId == notificationId }
+        val index = current.indexOfFirst { it.userId == userId && it.notificationId == notificationId }
         if (index >= 0) {
             current[index] = current[index].copy(readAt = System.currentTimeMillis())
         }
