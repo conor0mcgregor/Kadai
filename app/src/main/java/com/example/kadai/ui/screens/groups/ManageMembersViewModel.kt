@@ -91,6 +91,7 @@ class ManageMembersViewModel(
                 userId = membership.userId,
                 displayName = user?.username ?: "Miembro",
                 initial = user?.username?.firstOrNull()?.uppercase() ?: "?",
+                photoUrl = user?.photoUrl,
                 roleLabel = if (membership.role == MemberRole.ADMIN) "Admin" else "Miembro",
                 isCurrentUser = membership.userId == currentUserId,
                 isInactive = isInactive,

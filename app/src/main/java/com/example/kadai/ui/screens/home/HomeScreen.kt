@@ -65,6 +65,8 @@ import com.example.kadai.domain.usecase.formatCountdown
 import com.example.kadai.ui.components.ChallengeCard
 import com.example.kadai.ui.components.GroupAvatar
 import com.example.kadai.ui.components.KadaiCard
+import com.example.kadai.ui.components.KadaiInlineError
+import com.example.kadai.ui.components.UserAvatar
 import com.example.kadai.ui.components.KadaiErrorState
 import com.example.kadai.ui.components.KadaiLoadingState
 import com.example.kadai.ui.components.KadaiSectionHeader
@@ -116,6 +118,8 @@ fun HomeScreen(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val hasContent = state.userName.isNotBlank() || state.groups.isNotEmpty() ||
+        state.challenge != null || state.activity.isNotEmpty()
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -124,11 +128,11 @@ fun HomeScreen(
         BackgroundGlow()
 
         when {
-            state.isLoading -> KadaiLoadingState(
+            state.isLoading && !hasContent -> KadaiLoadingState(
                 modifier = Modifier.statusBarsPadding(),
                 message = stringResource(R.string.home_loading)
             )
-            state.error != null -> KadaiErrorState(
+            state.error != null && !hasContent -> KadaiErrorState(
                 message = state.error,
                 onRetry = onRetry,
                 modifier = Modifier.statusBarsPadding()
@@ -139,6 +143,8 @@ fun HomeScreen(
                 onChallengeClick = onChallengeClick,
                 onGroupsClick = onGroupsClick,
                 onCreateGroupClick = onCreateGroupClick,
+                loadError = state.error,
+                onRetry = onRetry,
                 now = System.currentTimeMillis()
             )
         }
@@ -152,6 +158,8 @@ private fun HomeContent(
     onChallengeClick: (String) -> Unit,
     onGroupsClick: () -> Unit,
     onCreateGroupClick: () -> Unit,
+    loadError: String?,
+    onRetry: () -> Unit,
     now: Long
 ) {
     val ticker by produceState(initialValue = now) {
@@ -172,9 +180,19 @@ private fun HomeContent(
             .statusBarsPadding(),
         contentPadding = PaddingValues(top = 12.dp, bottom = 120.dp)
     ) {
+        if (loadError != null) {
+            item(key = "load-error") {
+                KadaiInlineError(
+                    message = loadError,
+                    onRetry = onRetry,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+                )
+            }
+        }
         item(key = "greeting") {
             GreetingHeader(
                 userName = state.userName,
+                photoUrl = state.photoUrl,
                 now = now,
                 modifier = Modifier
                     .padding(horizontal = 20.dp)
@@ -308,7 +326,7 @@ private fun BackgroundGlow() {
 private val SpanishLocale: Locale = Locale.forLanguageTag("es-ES")
 
 @Composable
-private fun GreetingHeader(userName: String, now: Long, modifier: Modifier = Modifier) {
+private fun GreetingHeader(userName: String, photoUrl: String?, now: Long, modifier: Modifier = Modifier) {
     val dateText = remember(now / 60_000L) {
         SimpleDateFormat("EEEE, d 'de' MMMM", SpanishLocale)
             .format(Date(now))
@@ -359,9 +377,10 @@ private fun GreetingHeader(userName: String, now: Long, modifier: Modifier = Mod
         }
         if (firstName.isNotBlank()) {
             Spacer(modifier = Modifier.width(12.dp))
-            InitialAvatar(
-                initial = firstName.first().uppercase(),
-                size = 46,
+            UserAvatar(
+                name = userName,
+                photoUrl = photoUrl,
+                size = 46.dp,
                 modifier = Modifier.semantics {
                     contentDescription = "Avatar de $firstName"
                 }

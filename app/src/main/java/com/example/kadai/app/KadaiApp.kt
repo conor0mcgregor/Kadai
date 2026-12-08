@@ -48,10 +48,19 @@ fun KadaiApp(
     val currentRoute = navBackStackEntry?.destination?.route
     val unreadCount by shellViewModel.unreadCount.collectAsStateWithLifecycle()
 
-    // La barra inferior solo aparece en los destinos principales.
+    // Los detalles de grupo conservan la pestaña para que Inicio siga siempre a mano.
     val tabByRoute = mapOf(
         Routes.HOME to "home",
         Routes.GROUPS to "groups",
+        Routes.GROUP_DETAIL to "groups",
+        Routes.CREATE_GROUP to "groups",
+        Routes.JOIN_GROUP to "groups",
+        Routes.MANAGE_MEMBERS to "groups",
+        Routes.INVITE to "groups",
+        Routes.RANKING to "groups",
+        Routes.CHALLENGE_HISTORY to "groups",
+        Routes.GROUP_PROOFS to "groups",
+        Routes.CHALLENGE_TODAY to "challenge",
         Routes.NOTIFICATIONS to "notifs",
         Routes.PROFILE to "profile"
     )

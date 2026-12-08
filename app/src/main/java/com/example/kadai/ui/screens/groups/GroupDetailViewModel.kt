@@ -205,6 +205,7 @@ class GroupDetailViewModel(
             userId = userId,
             displayName = user?.username ?: "Miembro",
             initial = user?.username?.firstOrNull()?.uppercase() ?: "?",
+            photoUrl = user?.photoUrl,
             roleLabel = if (role == MemberRole.ADMIN) "Admin" else "Miembro",
             isCurrentUser = userId == currentUserId,
             isInactive = status == MembershipStatus.INACTIVE

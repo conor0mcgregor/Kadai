@@ -138,6 +138,7 @@ fun GroupCard(
 fun MemberRow(
     displayName: String,
     initial: String,
+    photoUrl: String? = null,
     modifier: Modifier = Modifier,
     roleLabel: String? = null,
     isCurrentUser: Boolean = false,
@@ -153,27 +154,12 @@ fun MemberRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .then(
-                    if (isInactive) {
-                        Modifier.background(Color(0xFF262633))
-                    } else {
-                        Modifier.background(
-                            Brush.linearGradient(colors = listOf(PurplePrimary, Color(0xFF9333EA)))
-                        )
-                    }
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = initial.uppercase(),
-                style = MaterialTheme.typography.titleSmall,
-                color = if (isInactive) TextMuted else Color.White
-            )
-        }
+        UserAvatar(
+            name = displayName.ifBlank { initial },
+            photoUrl = photoUrl,
+            size = 38.dp,
+            contentDescription = "Foto de perfil de $displayName"
+        )
 
         Column(modifier = Modifier.weight(1f)) {
             Text(

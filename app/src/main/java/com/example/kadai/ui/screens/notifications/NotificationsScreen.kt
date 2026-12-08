@@ -42,10 +42,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.kadai.domain.model.Notification
 import com.example.kadai.domain.model.NotificationType
 import com.example.kadai.domain.usecase.formatRelativeTime
+import com.example.kadai.ui.components.KadaiInlineError
 import com.example.kadai.ui.components.KadaiCard
 import com.example.kadai.ui.components.KadaiEmptyState
 import com.example.kadai.ui.components.KadaiErrorState
 import com.example.kadai.ui.components.KadaiLoadingState
+import com.example.kadai.ui.components.KadaiSectionHeader
 import com.example.kadai.ui.components.KadaiTopBar
 import com.example.kadai.ui.theme.Background
 import com.example.kadai.ui.theme.KadaiTheme
@@ -97,7 +99,7 @@ fun NotificationsScreen(
             }
         }
         when {
-            state.isLoading -> KadaiLoadingState()
+            state.isLoading && state.notifications.isEmpty() -> KadaiLoadingState()
             state.error != null && state.notifications.isEmpty() ->
                 KadaiErrorState(message = state.error, onRetry = onRetry)
             state.notifications.isEmpty() -> KadaiEmptyState(
@@ -109,6 +111,22 @@ fun NotificationsScreen(
                 contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 120.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                if (state.error != null) {
+                    item(key = "load-error") {
+                        KadaiInlineError(
+                            message = state.error,
+                            onRetry = onRetry,
+                            modifier = Modifier.padding(vertical = 4.dp)
+                        )
+                    }
+                }
+                item(key = "activity-heading") {
+                    KadaiSectionHeader(
+                        title = "Actividad reciente",
+                        badge = state.notifications.size.toString(),
+                        modifier = Modifier.padding(vertical = 6.dp)
+                    )
+                }
                 items(state.notifications, key = { it.notificationId }) { notification ->
                     NotificationRow(notification, onClick = { onNotificationClick(notification) })
                 }

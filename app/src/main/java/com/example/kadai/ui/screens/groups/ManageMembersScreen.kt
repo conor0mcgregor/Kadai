@@ -133,6 +133,7 @@ fun ManageMembersScreen(
                     MemberRow(
                         displayName = member.displayName,
                         initial = member.initial,
+                        photoUrl = member.photoUrl,
                         roleLabel = member.roleLabel,
                         isCurrentUser = member.isCurrentUser,
                         isInactive = false,
@@ -160,6 +161,7 @@ fun ManageMembersScreen(
                         MemberRow(
                             displayName = member.displayName,
                             initial = member.initial,
+                            photoUrl = member.photoUrl,
                             roleLabel = member.roleLabel,
                             isCurrentUser = member.isCurrentUser,
                             isInactive = true

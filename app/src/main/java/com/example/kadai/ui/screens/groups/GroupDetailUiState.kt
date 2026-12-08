@@ -6,7 +6,8 @@ data class GroupMemberItem(
     val initial: String,
     val roleLabel: String,
     val isCurrentUser: Boolean,
-    val isInactive: Boolean
+    val isInactive: Boolean,
+    val photoUrl: String? = null
 )
 
 data class GroupDetailUiState(

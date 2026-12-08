@@ -6,7 +6,9 @@ import com.example.kadai.domain.model.Notification
 import com.example.kadai.domain.model.NotificationType
 import com.example.kadai.ui.base.KadaiViewModel
 import com.example.kadai.ui.base.userMessage
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
@@ -54,12 +56,14 @@ class NotificationsViewModel(application: Application) : KadaiViewModel(applicat
     val state = _state.asStateFlow()
 
     private var job: Job? = null
+    private var pendingErrorJob: Job? = null
 
     init {
         load()
     }
 
     fun retry() {
+        pendingErrorJob?.cancel()
         _state.update { it.copy(isLoading = true, error = null) }
         load()
     }
@@ -85,13 +89,22 @@ class NotificationsViewModel(application: Application) : KadaiViewModel(applicat
         job = viewModelScope.launch {
             notificationRepository.observeNotifications(currentUserId)
                 .catch { failure ->
-                    _state.update {
-                        it.copy(isLoading = false, error = failure.userMessage("No se pudieron cargar las notificaciones."))
-                    }
+                    showLoadError(failure)
                 }
                 .collect { list ->
+                    pendingErrorJob?.cancel()
                     _state.update { it.copy(isLoading = false, error = null, notifications = list) }
                 }
+        }
+    }
+
+    private fun showLoadError(failure: Throwable) {
+        if (failure is CancellationException) throw failure
+        pendingErrorJob?.cancel()
+        val message = failure.userMessage("No se pudieron cargar las notificaciones.")
+        pendingErrorJob = viewModelScope.launch {
+            delay(700L)
+            _state.update { it.copy(isLoading = false, error = message) }
         }
     }
 }

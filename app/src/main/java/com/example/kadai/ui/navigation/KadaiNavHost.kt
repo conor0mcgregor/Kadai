@@ -237,9 +237,6 @@ fun KadaiNavHost(
                 dailyChallengeId = dailyChallengeId,
                 onBack = { navController.popBackStack() },
                 onSubmitProof = { navController.navigate(Routes.SUBMIT_PROOF) },
-                onViewGroupProofs = { groupId ->
-                    navController.navigate(Routes.groupProofs(groupId))
-                },
                 onProposeChallenge = { navController.navigate(Routes.PROPOSE_CHALLENGE) },
                 onViewHistory = { groupId ->
                     navController.navigate(Routes.challengeHistory(groupId))

@@ -7,7 +7,8 @@ data class ManageMemberItem(
     val roleLabel: String,
     val isCurrentUser: Boolean,
     val isInactive: Boolean,
-    val canRemove: Boolean
+    val canRemove: Boolean,
+    val photoUrl: String? = null
 )
 
 data class ManageMembersUiState(

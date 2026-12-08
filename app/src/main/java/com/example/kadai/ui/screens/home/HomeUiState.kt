@@ -45,6 +45,7 @@ data class HomeUiState(
     val isLoading: Boolean = true,
     val error: String? = null,
     val userName: String = "",
+    val photoUrl: String? = null,
     val groups: List<HomeGroupItem> = emptyList(),
     val challenge: HomeChallengeItem? = null,
     val activity: List<HomeActivityItem> = emptyList(),
