@@ -18,9 +18,13 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // true: Firebase (Auth, Firestore, Storage). false: repositorios en memoria
-        // con MockData, útil para desarrollar pantallas o hacer demos sin conexión.
-        buildConfigField("boolean", "USE_FIREBASE", "true")
+        // true: Firebase (Auth, Firestore, Storage). `-Pkadai.demo=true` usa los repositorios
+        // en memoria con MockData: útil para desarrollar pantallas o hacer demos sin conexión.
+        buildConfigField(
+            "boolean",
+            "USE_FIREBASE",
+            (project.findProperty("kadai.demo") != "true").toString()
+        )
         // `-Pkadai.emulators=true` conecta la app al Firebase Emulator Suite local
         // (pruebas de extremo a extremo sin tocar el proyecto real).
         buildConfigField(

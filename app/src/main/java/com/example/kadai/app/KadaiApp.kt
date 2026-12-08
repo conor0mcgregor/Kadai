@@ -57,7 +57,14 @@ fun KadaiApp(
     )
     val shouldShowBottomBar = currentRoute in tabByRoute
 
-    if (currentRoute == Routes.HOME) RequestNotificationPermission()
+    // Se recuerda a nivel de la app: al volver a Inicio no se vuelve a pedir el permiso.
+    var notificationPermissionAsked by rememberSaveable { mutableStateOf(false) }
+    if (currentRoute == Routes.HOME) {
+        RequestNotificationPermission(
+            alreadyAsked = notificationPermissionAsked,
+            onAsked = { notificationPermissionAsked = true }
+        )
+    }
 
     Scaffold(
         containerColor = Background,
@@ -122,16 +129,15 @@ fun KadaiApp(
  * con sesión iniciada, para avisar del reto diario. Si se deniega la app sigue funcionando.
  */
 @Composable
-private fun RequestNotificationPermission() {
+private fun RequestNotificationPermission(alreadyAsked: Boolean, onAsked: () -> Unit) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
     val context = LocalContext.current
-    var asked by rememberSaveable { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(alreadyAsked) {
         val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
-        if (!granted && !asked) {
-            asked = true
+        if (!granted && !alreadyAsked) {
+            onAsked()
             launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
