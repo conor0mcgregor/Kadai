@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icono monocromo de la barra de estado para las notificaciones push. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="72"
+    android:viewportHeight="72">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M22,18h8v36h-8z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M28,40L44,18H54L37.5,40Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M33,33L54,54H43.5L28,38.5Z" />
+</vector>

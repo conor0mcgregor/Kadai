@@ -1,5 +1,6 @@
 package com.example.kadai.ui.screens.groups
 
+import java.util.UUID
 import android.app.Application
 import androidx.lifecycle.viewModelScope
 import com.example.kadai.domain.model.Group
@@ -61,7 +62,7 @@ class CreateGroupViewModel(application: Application) : KadaiViewModel(applicatio
                 val inviteCode = allocateInviteCode(name) { code ->
                     groupRepository.isInviteCodeAvailable(code)
                 }
-                val groupId = "group_${System.currentTimeMillis()}"
+                val groupId = "group_${UUID.randomUUID().toString().replace("-", "").take(16)}"
                 val group = Group(
                     groupId = groupId,
                     name = name,

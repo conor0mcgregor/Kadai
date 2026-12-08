@@ -1,5 +1,16 @@
 package com.example.kadai.di
 
+import android.content.Context
+import com.example.kadai.BuildConfig
+import com.example.kadai.data.firebase.FirebaseAuthRepository
+import com.example.kadai.data.firebase.FirebaseChallengeRepository
+import com.example.kadai.data.firebase.FirebaseGroupRepository
+import com.example.kadai.data.firebase.FirebaseMediaStorage
+import com.example.kadai.data.firebase.FirebaseNotificationRepository
+import com.example.kadai.data.firebase.FirebaseProofRepository
+import com.example.kadai.data.firebase.FirebasePushRegistration
+import com.example.kadai.data.firebase.FirebaseRankingRepository
+import com.example.kadai.data.firebase.FirebaseUserRepository
 import com.example.kadai.data.repository.FakeAuthRepository
 import com.example.kadai.data.repository.FakeChallengeRepository
 import com.example.kadai.data.repository.FakeGroupRepository
@@ -14,26 +25,76 @@ import com.example.kadai.domain.repository.NotificationRepository
 import com.example.kadai.domain.repository.ProofRepository
 import com.example.kadai.domain.repository.RankingRepository
 import com.example.kadai.domain.repository.UserRepository
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.functions.FirebaseFunctions
+import com.google.firebase.messaging.FirebaseMessaging
+import com.google.firebase.storage.FirebaseStorage
 
 /**
  * Contenedor manual de dependencias.
  *
  * Es el único punto que conoce las implementaciones concretas de los puertos del
- * dominio. Las pantallas y los ViewModels solo ven las interfaces.
+ * dominio. Las pantallas y los ViewModels solo ven las interfaces, de modo que cambiar
+ * de los repositorios en memoria a Firebase no toca la UI ni el dominio.
+ *
+ * [useFirebase] sale de `BuildConfig.USE_FIREBASE`: `false` permite trabajar sin red
+ * con los datos de ejemplo (cuentas de `MockData`, contraseña `kadai123`).
  */
-class AppContainer {
+class AppContainer(
+    context: Context,
+    useFirebase: Boolean = BuildConfig.USE_FIREBASE
+) {
 
-    val userRepository: UserRepository = FakeUserRepository()
-    val authRepository: AuthRepository = FakeAuthRepository(userRepository)
-    val groupRepository: GroupRepository = FakeGroupRepository()
-    val challengeRepository: ChallengeRepository = FakeChallengeRepository()
-    val proofRepository: ProofRepository = FakeProofRepository { groupId ->
-        groupRepository.getMembershipsForGroup(groupId).map { it.userId }.toSet()
+    val userRepository: UserRepository
+    val authRepository: AuthRepository
+    val groupRepository: GroupRepository
+    val challengeRepository: ChallengeRepository
+    val proofRepository: ProofRepository
+    val rankingRepository: RankingRepository
+    val notificationRepository: NotificationRepository
+
+    /** Registro del dispositivo para notificaciones push; `null` sin backend. */
+    val pushRegistration: FirebasePushRegistration?
+
+    init {
+        if (useFirebase) {
+            val auth = FirebaseAuth.getInstance()
+            val firestore = FirebaseFirestore.getInstance()
+            val functions = FirebaseFunctions.getInstance(FUNCTIONS_REGION)
+            val media = FirebaseMediaStorage(FirebaseStorage.getInstance(), context.contentResolver)
+            val notifications = FirebaseNotificationRepository(firestore)
+            val push = FirebasePushRegistration(FirebaseMessaging.getInstance(), notifications)
+
+            userRepository = FirebaseUserRepository(firestore, auth, media)
+            authRepository = FirebaseAuthRepository(auth, firestore, functions) { uid -> push.unregister(uid) }
+            groupRepository = FirebaseGroupRepository(firestore, media)
+            challengeRepository = FirebaseChallengeRepository(firestore, auth)
+            proofRepository = FirebaseProofRepository(firestore, media)
+            rankingRepository = FirebaseRankingRepository(firestore)
+            notificationRepository = notifications
+            pushRegistration = push
+        } else {
+            val fakeGroups = FakeGroupRepository()
+            userRepository = FakeUserRepository()
+            authRepository = FakeAuthRepository(userRepository)
+            groupRepository = fakeGroups
+            challengeRepository = FakeChallengeRepository()
+            proofRepository = FakeProofRepository { groupId ->
+                fakeGroups.getMembershipsForGroup(groupId).map { it.userId }.toSet()
+            }
+            rankingRepository = FakeRankingRepository()
+            notificationRepository = FakeNotificationRepository()
+            pushRegistration = null
+        }
     }
-    val rankingRepository: RankingRepository = FakeRankingRepository()
-    val notificationRepository: NotificationRepository = FakeNotificationRepository()
 
     /** Usuario con la sesión iniciada; vacío si no hay sesión. */
     val currentUserId: String
         get() = authRepository.currentUserId.orEmpty()
+
+    private companion object {
+        /** Región de las Cloud Functions (misma zona que Firestore, eur3). */
+        const val FUNCTIONS_REGION = "europe-west1"
+    }
 }

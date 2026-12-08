@@ -1,5 +1,17 @@
 package com.example.kadai.app
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -44,6 +56,8 @@ fun KadaiApp(
         Routes.PROFILE to "profile"
     )
     val shouldShowBottomBar = currentRoute in tabByRoute
+
+    if (currentRoute == Routes.HOME) RequestNotificationPermission()
 
     Scaffold(
         containerColor = Background,
@@ -96,6 +110,26 @@ fun KadaiApp(
                 .padding(paddingValues)
         ) {
             KadaiNavHost(navController = navController)
+        }
+    }
+}
+
+/**
+ * Pide el permiso de notificaciones (Android 13+) la primera vez que se llega al inicio
+ * con sesión iniciada, para avisar del reto diario. Si se deniega la app sigue funcionando.
+ */
+@Composable
+private fun RequestNotificationPermission() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+    val context = LocalContext.current
+    var asked by rememberSaveable { mutableStateOf(false) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(Unit) {
+        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+        if (!granted && !asked) {
+            asked = true
+            launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
 }
