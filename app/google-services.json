@@ -12,7 +12,20 @@
           "package_name": "com.example.kadai"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "751557977234-ik8tunhb65r3la5s8l5fcqmvlbc5b8l9.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.kadai",
+            "certificate_hash": "144cb787145ecd49b5ccc2766983b8572c5a713e"
+          }
+        },
+        {
+          "client_id": "751557977234-33778ei0118oikemp76ifhhktrkoa28t.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDnKgH6IG4DRcHIMXgmBhP216Fol97QC_0"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "751557977234-33778ei0118oikemp76ifhhktrkoa28t.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
