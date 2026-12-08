@@ -27,9 +27,11 @@ import androidx.compose.ui.tooling.preview.Preview
 fun ProfileScreen(
     onEdit: () -> Unit = {},
     onGallery: () -> Unit = {},
+    onUserGallery: () -> Unit = {},
     onFavorites: () -> Unit = {},
     onNotifications: () -> Unit = {},
-    onSettings: () -> Unit = {}
+    onSettings: () -> Unit = {},
+    onChallengeCatalog: () -> Unit = {}
 ) {
     val userId = MockData.currentUserId
     val user = MockData.users.first { it.uid == userId }
@@ -74,9 +76,11 @@ fun ProfileScreen(
 
         item {
             Button(onClick = onGallery) { Text("Meine Galerie") }
+            TextButton(onClick = onUserGallery) { Text("Galerie von Sara") }
             TextButton(onClick = onFavorites) { Text("Favoriten") }
             TextButton(onClick = onNotifications) { Text("Benachrichtigungen") }
             TextButton(onClick = onSettings) { Text("Einstellungen") }
+            TextButton(onClick = onChallengeCatalog) { Text("Challenge-Katalog") }
         }
     }
 }

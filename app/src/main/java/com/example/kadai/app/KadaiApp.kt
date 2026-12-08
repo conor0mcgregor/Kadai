@@ -33,7 +33,7 @@ fun KadaiApp(
     val currentRoute = navBackStackEntry?.destination?.route
 
     // La barra inferior se muestra únicamente en destinos principales (Home)
-    val shouldShowBottomBar = currentRoute == Routes.HOME
+    val shouldShowBottomBar = currentRoute == Routes.HOME || currentRoute == Routes.PROFILE
 
     Scaffold(
         containerColor = Background,
@@ -53,7 +53,7 @@ fun KadaiApp(
                         .padding(horizontal = 16.dp, vertical = 12.dp)
                 ) {
                     KadaiBottomNav(
-                        currentRoute = "home",
+                        currentRoute = currentRoute ?: Routes.HOME,
                         notifCount = 3,
                         onRouteChange = { route ->
                             when (route) {
@@ -64,6 +64,7 @@ fun KadaiApp(
                                         }
                                     }
                                 }
+                                "profile" -> if (currentRoute != Routes.PROFILE) navController.navigate(Routes.PROFILE)
                                 // Las futuras pantallas (groups, challenge, notifs, profile)
                                 // se conectarán aquí cuando existan sus destinos en Routes
                                 else -> {}
@@ -77,7 +78,7 @@ fun KadaiApp(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = paddingValues.calculateTopPadding())
+                .padding(paddingValues)
         ) {
             KadaiNavHost(navController = navController)
         }
