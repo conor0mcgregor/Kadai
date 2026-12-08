@@ -1,13 +1,6 @@
 package com.example.kadai.ui.screens.login
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,92 +11,116 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.kadai.ui.components.GoogleSignInButton
+import com.example.kadai.ui.components.KadaiFieldLabel
+import com.example.kadai.ui.components.KadaiLogoMark
 import com.example.kadai.ui.components.KadaiPrimaryButton
 import com.example.kadai.ui.components.KadaiTextField
 import com.example.kadai.ui.theme.Background
 import com.example.kadai.ui.theme.Border
+import com.example.kadai.ui.theme.ErrorColor
+import com.example.kadai.ui.theme.ErrorContainer
 import com.example.kadai.ui.theme.KadaiTheme
 import com.example.kadai.ui.theme.PurplePrimary
 import com.example.kadai.ui.theme.PurpleSoft
-import com.example.kadai.ui.theme.Surface
 import com.example.kadai.ui.theme.TextDisabled
+import com.example.kadai.ui.theme.TextGhost
+import com.example.kadai.ui.theme.TextMuted
 import com.example.kadai.ui.theme.TextPrimary
+import kotlinx.coroutines.launch
 
-/**
- * Pantalla de inicio de sesión de KADAI.
- *
- * @param onLoginClick     Callback al pulsar "Iniciar sesión"
- * @param onGoogleClick    Callback al pulsar "Continuar con Google"
- * @param onRegisterClick  Callback al pulsar "Regístrate"
- * @param onForgotClick    Callback al pulsar "¿Olvidaste tu contraseña?"
- */
+@Composable
+fun LoginRoute(
+    onLoggedIn: () -> Unit,
+    onRegisterClick: () -> Unit,
+    onForgotClick: () -> Unit,
+    viewModel: LoginViewModel = viewModel()
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(state.loggedIn) {
+        if (state.loggedIn) onLoggedIn()
+    }
+
+    LoginScreen(
+        state = state,
+        onEmailChange = viewModel::onEmailChange,
+        onPasswordChange = viewModel::onPasswordChange,
+        onLoginClick = viewModel::signIn,
+        onGoogleClick = {
+            viewModel.onGoogleStarted()
+            scope.launch {
+                runCatching { requestGoogleIdToken(context) }
+                    .onSuccess(viewModel::onGoogleToken)
+                    .onFailure(viewModel::onGoogleFailed)
+            }
+        },
+        onRegisterClick = onRegisterClick,
+        onForgotClick = onForgotClick
+    )
+}
+
+/** Pantalla de inicio de sesión (P-02). Sin lógica: todo llega por estado y callbacks. */
 @Composable
 fun LoginScreen(
-    onLoginClick: (email: String, password: String) -> Unit = { _, _ -> },
-    onGoogleClick: () -> Unit = {},
-    onRegisterClick: () -> Unit = {},
-    onForgotClick: () -> Unit = {},
+    state: LoginUiState,
+    onEmailChange: (String) -> Unit,
+    onPasswordChange: (String) -> Unit,
+    onLoginClick: () -> Unit,
+    onGoogleClick: () -> Unit,
+    onRegisterClick: () -> Unit,
+    onForgotClick: () -> Unit
 ) {
-    var email    by rememberSaveable { mutableStateOf("") }
-    var password by rememberSaveable { mutableStateOf("") }
-
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Background)
     ) {
-        // Gradiente radial de acento en la cabecera
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(380.dp)
                 .background(
                     brush = Brush.radialGradient(
-                        colors = listOf(
-                            PurplePrimary.copy(alpha = 0.22f),
-                            Color.Transparent
-                        ),
+                        colors = listOf(PurplePrimary.copy(alpha = 0.22f), Color.Transparent),
                         center = Offset(x = 900f, y = -60f),
                         radius = 700f
                     )
@@ -113,23 +130,18 @@ fun LoginScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .statusBarsPadding()
+                .navigationBarsPadding()
                 .imePadding()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(60.dp))
-
-            // ── Logo ────────────────────────────────────────────────────────
+            Spacer(modifier = Modifier.height(40.dp))
             KadaiLogoMark()
+            Spacer(modifier = Modifier.height(40.dp))
 
-            Spacer(modifier = Modifier.height(44.dp))
-
-            // ── Bienvenida ──────────────────────────────────────────────────
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.Start
-            ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = "Bienvenido de nuevo",
                     style = MaterialTheme.typography.displaySmall,
@@ -143,47 +155,40 @@ fun LoginScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(28.dp))
 
-            // ── Campo de Email ───────────────────────────────────────────────
             Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = "CORREO ELECTRÓNICO",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFF9090A8),
-                    letterSpacing = 0.5.sp
-                )
-                Spacer(modifier = Modifier.height(8.dp))
+                KadaiFieldLabel("Correo electrónico")
                 KadaiTextField(
-                    value = email,
-                    onValueChange = { email = it },
+                    value = state.email,
+                    onValueChange = onEmailChange,
                     placeholder = "tu@email.com",
                     leadingIcon = Icons.Outlined.Email,
+                    isError = state.emailError != null,
+                    errorMessage = state.emailError,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Email,
                         imeAction = ImeAction.Next
                     )
                 )
+                Spacer(modifier = Modifier.height(16.dp))
+                KadaiFieldLabel("Contraseña")
+                KadaiTextField(
+                    value = state.password,
+                    onValueChange = onPasswordChange,
+                    placeholder = "••••••••",
+                    leadingIcon = Icons.Outlined.Lock,
+                    isPassword = true,
+                    isError = state.passwordError != null,
+                    errorMessage = state.passwordError,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        imeAction = ImeAction.Done
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { onLoginClick() })
+                )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // ── Campo de Contraseña ──────────────────────────────────────────
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = "CONTRASEÑA",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFF9090A8),
-                    letterSpacing = 0.5.sp
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                PasswordTextField(
-                    value = password,
-                    onValueChange = { password = it }
-                )
-            }
-
-            // ── Olvidé contraseña ────────────────────────────────────────────
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -193,274 +198,110 @@ fun LoginScreen(
                 Text(
                     text = "¿Olvidaste tu contraseña?",
                     style = MaterialTheme.typography.bodySmall,
-                    color = PurplePrimary,
+                    color = PurpleSoft,
                     fontWeight = FontWeight.Medium,
-                    modifier = Modifier.clickable { onForgotClick() }
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(enabled = !state.isBusy) { onForgotClick() }
+                        .padding(horizontal = 6.dp, vertical = 8.dp)
                 )
             }
 
-            Spacer(modifier = Modifier.height(28.dp))
+            if (state.error != null) {
+                Spacer(modifier = Modifier.height(12.dp))
+                AuthErrorBanner(message = state.error)
+            }
 
-            // ── Botón principal ──────────────────────────────────────────────
+            Spacer(modifier = Modifier.height(20.dp))
             KadaiPrimaryButton(
                 text = "Iniciar sesión",
-                onClick = { onLoginClick(email, password) }
+                onClick = onLoginClick,
+                loading = state.isLoading,
+                enabled = !state.isGoogleLoading
             )
 
             Spacer(modifier = Modifier.height(24.dp))
-
-            // ── Divisor ──────────────────────────────────────────────────────
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                HorizontalDivider(
-                    modifier = Modifier.weight(1f),
-                    color = Border,
-                    thickness = 1.dp
-                )
+                HorizontalDivider(modifier = Modifier.weight(1f), color = Border, thickness = 1.dp)
                 Text(
                     text = "o continúa con",
                     style = MaterialTheme.typography.labelMedium,
-                    color = Color(0xFF4A4A5C)
+                    color = TextGhost
                 )
-                HorizontalDivider(
-                    modifier = Modifier.weight(1f),
-                    color = Border,
-                    thickness = 1.dp
+                HorizontalDivider(modifier = Modifier.weight(1f), color = Border, thickness = 1.dp)
+            }
+            Spacer(modifier = Modifier.height(24.dp))
+            GoogleSignInButton(
+                onClick = onGoogleClick,
+                loading = state.isGoogleLoading,
+                enabled = !state.isLoading
+            )
+
+            if (state.demoHint != null) {
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = state.demoHint,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = TextMuted,
+                    textAlign = TextAlign.Center
                 )
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // ── Botón Google ─────────────────────────────────────────────────
-            GoogleSignInButton(onClick = onGoogleClick)
-
             Spacer(modifier = Modifier.weight(1f))
             Spacer(modifier = Modifier.height(32.dp))
-
-            // ── Enlace de registro ───────────────────────────────────────────
             Text(
                 text = buildAnnotatedString {
-                    withStyle(SpanStyle(color = TextDisabled)) {
-                        append("¿Aún no tienes cuenta? ")
-                    }
+                    withStyle(SpanStyle(color = TextDisabled)) { append("¿Aún no tienes cuenta? ") }
                     withStyle(SpanStyle(color = PurpleSoft, fontWeight = FontWeight.SemiBold)) {
                         append("Regístrate")
                     }
                 },
                 style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.clickable { onRegisterClick() }
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(enabled = !state.isBusy) { onRegisterClick() }
+                    .padding(12.dp)
             )
-
-            Spacer(modifier = Modifier.height(40.dp))
+            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 }
 
-// ── Campo de contraseña con toggle ──────────────────────────────────────────
-
+/** Mensaje de error de los formularios de cuenta. */
 @Composable
-private fun PasswordTextField(
-    value: String,
-    onValueChange: (String) -> Unit
-) {
-    var passwordVisible by remember { mutableStateOf(false) }
-
-    androidx.compose.foundation.text.BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
-        textStyle = MaterialTheme.typography.bodyLarge.copy(color = TextPrimary),
-        cursorBrush = androidx.compose.ui.graphics.SolidColor(PurpleSoft),
-        visualTransformation = if (passwordVisible) VisualTransformation.None
-        else PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(
-            keyboardType = KeyboardType.Password,
-            imeAction = ImeAction.Done
-        ),
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
-        decorationBox = { innerTextField ->
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(54.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Surface)
-                    .border(
-                        width = 1.5.dp,
-                        color = if (value.isNotEmpty()) Color(0xFF3A3A4A) else Border,
-                        shape = RoundedCornerShape(14.dp)
-                    )
-                    .padding(horizontal = 16.dp),
-                contentAlignment = Alignment.CenterStart
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Lock,
-                        contentDescription = null,
-                        tint = if (value.isNotEmpty()) PurpleSoft else Color(0xFF4A4A5C),
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Box(modifier = Modifier.weight(1f)) {
-                        if (value.isEmpty()) {
-                            Text(
-                                "••••••••",
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = Color(0xFF3E3E50)
-                            )
-                        }
-                        innerTextField()
-                    }
-                    // Toggle visibilidad
-                    Icon(
-                        imageVector = if (passwordVisible)
-                            Icons.Outlined.Lock // placeholder — usar painterResource con ic real
-                        else
-                            Icons.Outlined.Lock,
-                        contentDescription = if (passwordVisible) "Ocultar contraseña" else "Mostrar contraseña",
-                        tint = Color(0xFF4A4A5C),
-                        modifier = Modifier
-                            .size(20.dp)
-                            .clickable { passwordVisible = !passwordVisible }
-                    )
-                }
-            }
-        }
+internal fun AuthErrorBanner(message: String, modifier: Modifier = Modifier) {
+    Text(
+        text = message,
+        style = MaterialTheme.typography.bodySmall,
+        color = ErrorColor,
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(ErrorContainer.copy(alpha = 0.6f))
+            .padding(horizontal = 14.dp, vertical = 10.dp)
     )
 }
 
-// ── Logo mark KADAI ──────────────────────────────────────────────────────────
-
-@Composable
-fun KadaiLogoMark(modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        // Isotipo
-        Box(
-            modifier = Modifier
-                .size(72.dp)
-                .clip(RoundedCornerShape(20.dp))
-                .background(
-                    brush = Brush.linearGradient(
-                        colors = listOf(
-                            Color(0xFF7C3AED),
-                            Color(0xFF9F5FF1),
-                            Color(0xFFA855F7)
-                        )
-                    )
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            // "K" con estilo — texto grande como sustituto
-            // En producción usar un vector drawable personalizado
-            Text(
-                text = "K",
-                style = MaterialTheme.typography.displayLarge.copy(
-                    fontSize = 38.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = (-2).sp
-                ),
-                color = Color.White
-            )
-        }
-
-        Spacer(modifier = Modifier.height(18.dp))
-
-        // Wordmark
-        Text(
-            text = "KADAI",
-            style = MaterialTheme.typography.displayMedium.copy(
-                letterSpacing = 8.sp,
-                fontWeight = FontWeight.Bold
-            ),
-            color = TextPrimary
-        )
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        Text(
-            text = "ACEPTA EL RETO",
-            style = MaterialTheme.typography.labelSmall.copy(
-                letterSpacing = 2.sp
-            ),
-            color = TextDisabled
-        )
-    }
-}
-
-// ── Botón de Google ──────────────────────────────────────────────────────────
-
-@Composable
-fun GoogleSignInButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    OutlinedButton(
-        onClick = onClick,
-        modifier = modifier
-            .fillMaxWidth()
-            .height(52.dp),
-        shape = RoundedCornerShape(14.dp),
-        colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = Surface,
-            contentColor = Color(0xFFCCCCDD)
-        ),
-        border = androidx.compose.foundation.BorderStroke(1.5.dp, Border)
-    ) {
-        // Icono de Google simplificado — en producción usar painterResource
-        GoogleColorIcon()
-        Spacer(modifier = Modifier.width(10.dp))
-        Text(
-            text = "Continuar con Google",
-            style = MaterialTheme.typography.titleMedium,
-            color = Color(0xFFCCCCDD)
-        )
-    }
-}
-
-@Composable
-private fun GoogleColorIcon() {
-    // Placeholder de color para el icono de Google
-    // En producción: Icon(painterResource(R.drawable.ic_google), ...)
-    Box(
-        modifier = Modifier
-            .size(20.dp)
-            .clip(RoundedCornerShape(4.dp))
-            .background(
-                brush = Brush.linearGradient(
-                    colors = listOf(Color(0xFF4285F4), Color(0xFF34A853))
-                )
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = "G",
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-            color = Color.White,
-            textAlign = TextAlign.Center
-        )
-    }
-}
-
-// ── Preview ──────────────────────────────────────────────────────────────────
-
-@Preview(
-    name = "Login Screen",
-    showBackground = true,
-    backgroundColor = 0xFF0F0F12,
-    device = "spec:width=390dp,height=844dp,dpi=460"
-)
+@Preview(showBackground = true, backgroundColor = 0xFF0F0F12, device = "spec:width=390dp,height=844dp,dpi=460")
 @Composable
 private fun LoginScreenPreview() {
     KadaiTheme {
-        LoginScreen()
+        LoginScreen(
+            state = LoginUiState(
+                email = "alex@kadai.app",
+                error = "El correo o la contraseña no son correctos.",
+                demoHint = "Modo demo: alex@kadai.app · kadai123"
+            ),
+            onEmailChange = {},
+            onPasswordChange = {},
+            onLoginClick = {},
+            onGoogleClick = {},
+            onRegisterClick = {},
+            onForgotClick = {}
+        )
     }
 }

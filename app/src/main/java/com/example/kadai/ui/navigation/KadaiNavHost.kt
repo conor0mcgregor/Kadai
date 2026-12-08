@@ -28,7 +28,11 @@ import com.example.kadai.ui.screens.profile.NotificationsScreen
 import com.example.kadai.ui.screens.profile.ProfileScreen
 import com.example.kadai.ui.screens.profile.SettingsScreen
 import com.example.kadai.ui.screens.profile.UserGalleryScreen
-import com.example.kadai.ui.screens.login.LoginScreen
+import com.example.kadai.ui.screens.login.ForgotPasswordRoute
+import com.example.kadai.ui.screens.login.LoginRoute
+import com.example.kadai.ui.screens.login.RegisterRoute
+import com.example.kadai.ui.screens.splash.SplashDestination
+import com.example.kadai.ui.screens.splash.SplashRoute
 import com.example.kadai.ui.screens.proof.GroupProofsRoute
 import com.example.kadai.ui.screens.proof.ProofDetailRoute
 
@@ -41,27 +45,43 @@ import com.example.kadai.ui.screens.proof.ProofDetailRoute
 @Composable
 fun KadaiNavHost(
     navController: NavHostController,
-    startDestination: String = Routes.LOGIN
+    startDestination: String = Routes.SPLASH
 ) {
     NavHost(
         navController = navController,
         startDestination = startDestination
     ) {
-        composable(Routes.LOGIN) {
-            LoginScreen(
-                onLoginClick = { _, _ ->
-                    navController.navigate(Routes.HOME) {
-                        popUpTo(Routes.LOGIN) { inclusive = true }
+        composable(Routes.SPLASH) {
+            SplashRoute(
+                onNavigate = { destination ->
+                    val target = when (destination) {
+                        SplashDestination.HOME -> Routes.HOME
+                        SplashDestination.LOGIN -> Routes.LOGIN
                     }
-                },
-                onGoogleClick = {
-                    navController.navigate(Routes.HOME) {
-                        popUpTo(Routes.LOGIN) { inclusive = true }
+                    navController.navigate(target) {
+                        popUpTo(Routes.SPLASH) { inclusive = true }
                     }
-                },
-                onRegisterClick = { /* TODO: registrar ruta cuando exista la pantalla */ },
-                onForgotClick   = { /* TODO: registrar ruta cuando exista la pantalla */ }
+                }
             )
+        }
+
+        composable(Routes.LOGIN) {
+            LoginRoute(
+                onLoggedIn = { navController.navigateToHomeClearingAuth() },
+                onRegisterClick = { navController.navigate(Routes.REGISTER) },
+                onForgotClick = { navController.navigate(Routes.FORGOT_PASSWORD) }
+            )
+        }
+
+        composable(Routes.REGISTER) {
+            RegisterRoute(
+                onBack = { navController.popBackStack() },
+                onRegistered = { navController.navigateToHomeClearingAuth() }
+            )
+        }
+
+        composable(Routes.FORGOT_PASSWORD) {
+            ForgotPasswordRoute(onBack = { navController.popBackStack() })
         }
 
         composable(Routes.HOME) {
@@ -258,5 +278,13 @@ fun KadaiNavHost(
                 navController.navigate(Routes.LOGIN) { popUpTo(Routes.HOME) { inclusive = true } }
             })
         }
+    }
+}
+
+/** Entra en la app eliminando del historial las pantallas de acceso. */
+private fun NavHostController.navigateToHomeClearingAuth() {
+    navigate(Routes.HOME) {
+        popUpTo(graph.id) { inclusive = true }
+        launchSingleTop = true
     }
 }

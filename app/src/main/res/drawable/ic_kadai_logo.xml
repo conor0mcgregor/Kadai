@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Isotipo de KADAI: "K" blanca sobre un cuadrado redondeado con el degradado morado del tema. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="72dp"
+    android:height="72dp"
+    android:viewportWidth="72"
+    android:viewportHeight="72">
+    <path android:pathData="M20,0H52A20,20 0,0 1,72 20V52A20,20 0,0 1,52 72H20A20,20 0,0 1,0 52V20A20,20 0,0 1,20 0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="72"
+                android:endY="72"
+                android:startX="0"
+                android:startY="0"
+                android:type="linear">
+                <item android:color="#FF7C3AED" android:offset="0" />
+                <item android:color="#FF9F5FF1" android:offset="0.5" />
+                <item android:color="#FFA855F7" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M22,18h8v36h-8z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M30,36L44,18H54L38.5,38Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M34,33.5L54,54H43.5L30,40Z" />
+</vector>

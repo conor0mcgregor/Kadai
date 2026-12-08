@@ -1,6 +1,5 @@
 package com.example.kadai.di
 
-import com.example.kadai.data.mock.MockData
 import com.example.kadai.data.repository.FakeAuthRepository
 import com.example.kadai.data.repository.FakeChallengeRepository
 import com.example.kadai.data.repository.FakeGroupRepository
@@ -25,8 +24,7 @@ import com.example.kadai.domain.repository.UserRepository
 class AppContainer {
 
     val userRepository: UserRepository = FakeUserRepository()
-    val authRepository: AuthRepository =
-        FakeAuthRepository(userRepository, initialUserId = MockData.currentUserId)
+    val authRepository: AuthRepository = FakeAuthRepository(userRepository)
     val groupRepository: GroupRepository = FakeGroupRepository()
     val challengeRepository: ChallengeRepository = FakeChallengeRepository()
     val proofRepository: ProofRepository = FakeProofRepository { groupId ->

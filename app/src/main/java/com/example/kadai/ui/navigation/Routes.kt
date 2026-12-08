@@ -5,7 +5,10 @@ package com.example.kadai.ui.navigation
  * Solo se definen los destinos que ya tienen pantalla implementada.
  */
 object Routes {
+    const val SPLASH = "splash"
     const val LOGIN = "login"
+    const val REGISTER = "register"
+    const val FORGOT_PASSWORD = "forgot_password"
     const val HOME = "home"
     const val GROUPS = "groups"
     const val CREATE_GROUP = "create_group"
