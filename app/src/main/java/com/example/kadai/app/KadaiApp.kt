@@ -33,7 +33,7 @@ fun KadaiApp(
     val currentRoute = navBackStackEntry?.destination?.route
 
     // La barra inferior solo aparece en los destinos principales implementados.
-    val mainRoutes = setOf(Routes.HOME, Routes.GROUPS)
+    val mainRoutes = setOf(Routes.HOME, Routes.GROUPS, Routes.PROFILE)
     val shouldShowBottomBar = currentRoute in mainRoutes
 
     Scaffold(
@@ -56,7 +56,7 @@ fun KadaiApp(
                     KadaiBottomNav(
                         currentRoute = currentRoute ?: Routes.HOME,
                         notifCount = 0,
-                        availableRoutes = setOf("home", "groups", "challenge"),
+                        availableRoutes = setOf("home", "groups", "challenge", "profile"),
                         onRouteChange = { route ->
                             when (route) {
                                 "home" -> navController.navigate(Routes.HOME) {
@@ -70,6 +70,11 @@ fun KadaiApp(
                                     restoreState = true
                                 }
                                 "challenge" -> navController.navigate(Routes.CHALLENGE_TODAY)
+                                "profile" -> navController.navigate(Routes.PROFILE) {
+                                    popUpTo(Routes.HOME) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
                                 else -> Unit
                             }
                         }
@@ -81,7 +86,7 @@ fun KadaiApp(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = paddingValues.calculateTopPadding())
+                .padding(paddingValues)
         ) {
             KadaiNavHost(navController = navController)
         }

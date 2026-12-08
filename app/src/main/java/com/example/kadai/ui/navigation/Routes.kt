@@ -22,6 +22,16 @@ object Routes {
     const val CHALLENGE_HISTORY = "challenge_history/{groupId}"
     const val PROPOSE_CHALLENGE = "propose_challenge"
 
+    const val PROFILE = "profile"
+    const val EDIT_PROFILE = "edit_profile"
+    const val MY_GALLERY = "my_gallery"
+    const val USER_GALLERY = "user_gallery/{userId}"
+    const val FAVORITES = "favorites"
+    const val NOTIFICATIONS = "notifications"
+    const val CHALLENGE_CATALOG = "challenge_catalog"
+    const val SETTINGS = "settings"
+
+    fun userGallery(userId: String) = "user_gallery/$userId"
     fun groupDetail(groupId: String) = "group_detail/$groupId"
     fun manageMembers(groupId: String) = "manage_members/$groupId"
     fun ranking(groupId: String) = "ranking/$groupId"
