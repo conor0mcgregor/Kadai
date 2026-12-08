@@ -24,8 +24,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.kadai.R
 import com.example.kadai.ui.theme.ErrorColor
 import com.example.kadai.ui.theme.PurpleSoft
 import com.example.kadai.ui.theme.TextDisabled
@@ -49,7 +51,7 @@ fun KadaiActionError(
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(ErrorColor.copy(alpha = 0.12f))
-            .clickable(onClickLabel = "Descartar aviso", onClick = onDismiss)
+            .clickable(onClickLabel = stringResource(R.string.action_dismiss_message), onClick = onDismiss)
             .padding(horizontal = 14.dp, vertical = 10.dp)
     )
 }
@@ -57,7 +59,7 @@ fun KadaiActionError(
 @Composable
 fun KadaiLoadingState(
     modifier: Modifier = Modifier,
-    message: String = "Cargando…"
+    message: String = stringResource(R.string.state_loading)
 ) {
     Column(
         modifier = modifier
@@ -84,9 +86,9 @@ fun KadaiErrorState(
 ) {
     KadaiMessageState(
         icon = Icons.Outlined.CloudOff,
-        title = "Algo no ha ido bien",
+        title = stringResource(R.string.state_error_title),
         message = message,
-        actionLabel = "Reintentar",
+        actionLabel = stringResource(R.string.action_retry),
         onAction = onRetry,
         modifier = modifier
     )

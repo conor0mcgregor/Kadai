@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -47,13 +48,13 @@ fun KadaiLogoMark(
     ) {
         Image(
             painter = painterResource(R.drawable.ic_kadai_logo),
-            contentDescription = "Logotipo de KADAI",
+            contentDescription = stringResource(R.string.brand_logo_description),
             modifier = Modifier.size(size)
         )
         if (showWordmark) {
             Spacer(modifier = Modifier.height(18.dp))
             Text(
-                text = "KADAI",
+                text = stringResource(R.string.brand_name),
                 style = MaterialTheme.typography.displayMedium.copy(
                     letterSpacing = 8.sp,
                     fontWeight = FontWeight.Bold
@@ -62,7 +63,7 @@ fun KadaiLogoMark(
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "ACEPTA EL RETO",
+                text = stringResource(R.string.brand_tagline),
                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 2.sp),
                 color = TextDisabled
             )
@@ -112,7 +113,7 @@ fun GoogleSignInButton(
             }
             Spacer(modifier = Modifier.width(10.dp))
             Text(
-                text = "Continuar con Google",
+                text = stringResource(R.string.action_continue_with_google),
                 style = MaterialTheme.typography.titleMedium,
                 color = TextSecondary
             )

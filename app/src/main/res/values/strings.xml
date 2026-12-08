@@ -1,3 +1,50 @@
 <resources>
     <string name="app_name">Kadai</string>
+
+    <!-- T-12: textos de la marca, navegación, componentes compartidos, Login e Inicio.
+         El resto de pantallas mantiene los textos en Kotlin; los mensajes que generan
+         los ViewModels no pasan por recursos porque no dependen de Context. -->
+    <string name="login_title">Bienvenido de nuevo</string>
+    <string name="login_subtitle">Inicia sesión para ver el reto de hoy</string>
+    <string name="field_email">Correo electrónico</string>
+    <string name="field_email_placeholder">tu@email.com</string>
+    <string name="field_password">Contraseña</string>
+    <string name="login_forgot_password">¿Olvidaste tu contraseña?</string>
+    <string name="login_submit">Iniciar sesión</string>
+    <string name="login_or_continue_with">o continúa con</string>
+    <string name="login_no_account">"¿Aún no tienes cuenta? "</string>
+    <string name="login_register">Regístrate</string>
+    <string name="home_loading">Preparando tu reto…</string>
+    <string name="home_my_groups">Mis grupos</string>
+    <string name="home_see_all">Ver todos</string>
+    <string name="home_daily_challenge">Reto del día</string>
+    <string name="home_no_challenge_title">Hoy no hay reto activo</string>
+    <string name="home_no_challenge_message">El siguiente reto se publicará a lo largo del día.</string>
+    <string name="home_challenge_closed">Cerrado</string>
+    <string name="home_recent_activity">Actividad reciente</string>
+    <string name="home_no_activity_title">Todavía no hay actividad</string>
+    <string name="home_no_activity_message">Cuando alguien de tus grupos suba una prueba aparecerá aquí.</string>
+    <string name="home_hide_ranking">Ocultar ranking</string>
+    <string name="home_show_ranking">Ver top 3 del ranking</string>
+    <string name="home_top3_title">Top 3 del ranking</string>
+    <string name="home_no_points">Todavía no hay puntos en este grupo.</string>
+    <string name="home_open_group">Ver grupo</string>
+    <string name="home_no_groups_title">Aún no perteneces a ningún grupo</string>
+    <string name="home_no_groups_message">Crea uno o únete con un código para empezar a competir.</string>
+    <string name="home_create_first_group">Crear mi primer grupo</string>
+    <string name="home_challenge_active">ACTIVO</string>
+    <string name="nav_home">Inicio</string>
+    <string name="nav_groups">Grupos</string>
+    <string name="nav_daily_challenge">Reto del día</string>
+    <string name="nav_notifications">Avisos</string>
+    <string name="nav_profile">Perfil</string>
+    <string name="action_dismiss_message">Descartar aviso</string>
+    <string name="state_loading">Cargando…</string>
+    <string name="state_error_title">Algo no ha ido bien</string>
+    <string name="action_retry">Reintentar</string>
+    <string name="brand_logo_description">Logotipo de KADAI</string>
+    <string name="brand_name">KADAI</string>
+    <string name="brand_tagline">ACEPTA EL RETO</string>
+    <string name="action_continue_with_google">Continuar con Google</string>
+    <string name="action_back">Volver</string>
 </resources>

@@ -47,6 +47,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -54,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.kadai.R
 import com.example.kadai.domain.model.MediaType
 import com.example.kadai.domain.usecase.formatCountdown
 import com.example.kadai.ui.components.ChallengeCard
@@ -118,7 +120,7 @@ fun HomeScreen(
         when {
             state.isLoading -> KadaiLoadingState(
                 modifier = Modifier.statusBarsPadding(),
-                message = "Preparando tu reto…"
+                message = stringResource(R.string.home_loading)
             )
             state.error != null -> KadaiErrorState(
                 message = state.error,
@@ -163,9 +165,9 @@ private fun HomeContent(
     ) {
         item {
             KadaiSectionHeader(
-                title = "Mis grupos",
+                title = stringResource(R.string.home_my_groups),
                 badge = "${state.groups.size}",
-                actionLabel = "Ver todos",
+                actionLabel = stringResource(R.string.home_see_all),
                 onActionClick = onGroupsClick,
                 modifier = Modifier.padding(horizontal = 20.dp)
             )
@@ -207,7 +209,7 @@ private fun HomeContent(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "Reto del día",
+                        text = stringResource(R.string.home_daily_challenge),
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.Bold,
                             letterSpacing = (-0.2).sp
@@ -222,13 +224,13 @@ private fun HomeContent(
             if (challenge == null) {
                 KadaiCard(modifier = Modifier.padding(horizontal = 20.dp)) {
                     Text(
-                        text = "Hoy no hay reto activo",
+                        text = stringResource(R.string.home_no_challenge_title),
                         style = MaterialTheme.typography.titleMedium,
                         color = TextPrimary
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "El siguiente reto se publicará a lo largo del día.",
+                        text = stringResource(R.string.home_no_challenge_message),
                         style = MaterialTheme.typography.bodySmall,
                         color = TextDisabled
                     )
@@ -241,7 +243,7 @@ private fun HomeContent(
                     timeRemaining = if (isOpen) {
                         formatCountdown(challenge.closesAt - ticker)
                     } else {
-                        "Cerrado"
+                        stringResource(R.string.home_challenge_closed)
                     },
                     participantsText = challenge.participantsText,
                     alreadySubmitted = challenge.alreadySubmitted,
@@ -256,7 +258,7 @@ private fun HomeContent(
 
         item {
             KadaiSectionHeader(
-                title = "Actividad reciente",
+                title = stringResource(R.string.home_recent_activity),
                 modifier = Modifier.padding(horizontal = 20.dp)
             )
             Spacer(modifier = Modifier.height(14.dp))
@@ -266,13 +268,13 @@ private fun HomeContent(
             item {
                 KadaiCard(modifier = Modifier.padding(horizontal = 20.dp)) {
                     Text(
-                        text = "Todavía no hay actividad",
+                        text = stringResource(R.string.home_no_activity_title),
                         style = MaterialTheme.typography.titleSmall,
                         color = TextPrimary
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Cuando alguien de tus grupos suba una prueba aparecerá aquí.",
+                        text = stringResource(R.string.home_no_activity_message),
                         style = MaterialTheme.typography.bodySmall,
                         color = TextDisabled
                     )
@@ -386,7 +388,7 @@ private fun HomeGroupCard(
             }
             Icon(
                 imageVector = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                contentDescription = if (expanded) "Ocultar ranking" else "Ver top 3 del ranking",
+                contentDescription = if (expanded) stringResource(R.string.home_hide_ranking) else stringResource(R.string.home_show_ranking),
                 tint = TextDisabled,
                 modifier = Modifier.size(22.dp)
             )
@@ -402,7 +404,7 @@ private fun HomeGroupCard(
             )
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = "Top 3 del ranking",
+                text = stringResource(R.string.home_top3_title),
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                 color = PurpleSoft
             )
@@ -410,7 +412,7 @@ private fun HomeGroupCard(
 
             if (group.topRanking.isEmpty()) {
                 Text(
-                    text = "Todavía no hay puntos en este grupo.",
+                    text = stringResource(R.string.home_no_points),
                     style = MaterialTheme.typography.bodySmall,
                     color = TextDisabled
                 )
@@ -424,7 +426,7 @@ private fun HomeGroupCard(
             }
 
             Spacer(modifier = Modifier.height(14.dp))
-            KadaiPrimaryButton(text = "Ver grupo", onClick = onOpenGroup)
+            KadaiPrimaryButton(text = stringResource(R.string.home_open_group), onClick = onOpenGroup)
         }
     }
 }
@@ -494,12 +496,12 @@ private fun EmptyGroupsCard(onCreateGroupClick: () -> Unit, modifier: Modifier =
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Aún no perteneces a ningún grupo",
+                    text = stringResource(R.string.home_no_groups_title),
                     style = MaterialTheme.typography.titleSmall,
                     color = TextPrimary
                 )
                 Text(
-                    text = "Crea uno o únete con un código para empezar a competir.",
+                    text = stringResource(R.string.home_no_groups_message),
                     style = MaterialTheme.typography.bodySmall,
                     color = TextDisabled
                 )
@@ -507,7 +509,7 @@ private fun EmptyGroupsCard(onCreateGroupClick: () -> Unit, modifier: Modifier =
         }
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = "Crear mi primer grupo",
+            text = stringResource(R.string.home_create_first_group),
             style = MaterialTheme.typography.labelLarge,
             color = PurpleSoft,
             modifier = Modifier
@@ -547,7 +549,7 @@ private fun PulsingLiveBadge() {
                 .background(Warning.copy(alpha = alpha))
         )
         Text(
-            text = "ACTIVO",
+            text = stringResource(R.string.home_challenge_active),
             style = MaterialTheme.typography.labelSmall.copy(
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,

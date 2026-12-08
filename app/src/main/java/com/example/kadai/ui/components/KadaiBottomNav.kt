@@ -34,9 +34,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.kadai.R
 import com.example.kadai.ui.theme.BorderStrong
 import com.example.kadai.ui.theme.PurplePrimary
 import com.example.kadai.ui.theme.PurpleSoft
@@ -80,7 +82,7 @@ fun KadaiBottomNav(
             // 1. INICIO
             KadaiNavItem(
                 icon = Icons.Outlined.Home,
-                label = "Inicio",
+                label = stringResource(R.string.nav_home),
                 isSelected = currentRoute == "home",
                 enabled = "home" in availableRoutes,
                 onClick = { onRouteChange("home") }
@@ -89,7 +91,7 @@ fun KadaiBottomNav(
             // 2. GRUPOS
             KadaiNavItem(
                 icon = Icons.Outlined.Group,
-                label = "Grupos",
+                label = stringResource(R.string.nav_groups),
                 isSelected = currentRoute == "groups",
                 enabled = "groups" in availableRoutes,
                 onClick = { onRouteChange("groups") }
@@ -113,7 +115,7 @@ fun KadaiBottomNav(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.FlashOn,
-                    contentDescription = "Reto del día",
+                    contentDescription = stringResource(R.string.nav_daily_challenge),
                     tint = Color.White,
                     modifier = Modifier.size(24.dp)
                 )
@@ -122,7 +124,7 @@ fun KadaiBottomNav(
             // 4. NOTIFICACIONES
             KadaiNavItem(
                 icon = Icons.Outlined.Notifications,
-                label = "Avisos",
+                label = stringResource(R.string.nav_notifications),
                 isSelected = currentRoute == "notifs",
                 enabled = "notifs" in availableRoutes,
                 badgeCount = notifCount,
@@ -132,7 +134,7 @@ fun KadaiBottomNav(
             // 5. PERFIL
             KadaiNavItem(
                 icon = Icons.Outlined.Person,
-                label = "Perfil",
+                label = stringResource(R.string.nav_profile),
                 isSelected = currentRoute == "profile",
                 enabled = "profile" in availableRoutes,
                 onClick = { onRouteChange("profile") }

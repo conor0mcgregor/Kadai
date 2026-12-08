@@ -36,6 +36,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -47,6 +48,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.kadai.R
 import com.example.kadai.ui.components.GoogleSignInButton
 import com.example.kadai.ui.components.KadaiFieldLabel
 import com.example.kadai.ui.components.KadaiLogoMark
@@ -143,13 +145,13 @@ fun LoginScreen(
 
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = "Bienvenido de nuevo",
+                    text = stringResource(R.string.login_title),
                     style = MaterialTheme.typography.displaySmall,
                     color = TextPrimary
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "Inicia sesión para ver el reto de hoy",
+                    text = stringResource(R.string.login_subtitle),
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextDisabled
                 )
@@ -158,11 +160,11 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(28.dp))
 
             Column(modifier = Modifier.fillMaxWidth()) {
-                KadaiFieldLabel("Correo electrónico")
+                KadaiFieldLabel(stringResource(R.string.field_email))
                 KadaiTextField(
                     value = state.email,
                     onValueChange = onEmailChange,
-                    placeholder = "tu@email.com",
+                    placeholder = stringResource(R.string.field_email_placeholder),
                     leadingIcon = Icons.Outlined.Email,
                     isError = state.emailError != null,
                     errorMessage = state.emailError,
@@ -172,7 +174,7 @@ fun LoginScreen(
                     )
                 )
                 Spacer(modifier = Modifier.height(16.dp))
-                KadaiFieldLabel("Contraseña")
+                KadaiFieldLabel(stringResource(R.string.field_password))
                 KadaiTextField(
                     value = state.password,
                     onValueChange = onPasswordChange,
@@ -196,7 +198,7 @@ fun LoginScreen(
                 contentAlignment = Alignment.CenterEnd
             ) {
                 Text(
-                    text = "¿Olvidaste tu contraseña?",
+                    text = stringResource(R.string.login_forgot_password),
                     style = MaterialTheme.typography.bodySmall,
                     color = PurpleSoft,
                     fontWeight = FontWeight.Medium,
@@ -214,7 +216,7 @@ fun LoginScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
             KadaiPrimaryButton(
-                text = "Iniciar sesión",
+                text = stringResource(R.string.login_submit),
                 onClick = onLoginClick,
                 loading = state.isLoading,
                 enabled = !state.isGoogleLoading
@@ -228,7 +230,7 @@ fun LoginScreen(
             ) {
                 HorizontalDivider(modifier = Modifier.weight(1f), color = Border, thickness = 1.dp)
                 Text(
-                    text = "o continúa con",
+                    text = stringResource(R.string.login_or_continue_with),
                     style = MaterialTheme.typography.labelMedium,
                     color = TextGhost
                 )
@@ -253,11 +255,13 @@ fun LoginScreen(
 
             Spacer(modifier = Modifier.weight(1f))
             Spacer(modifier = Modifier.height(32.dp))
+            val noAccount = stringResource(R.string.login_no_account)
+            val register = stringResource(R.string.login_register)
             Text(
                 text = buildAnnotatedString {
-                    withStyle(SpanStyle(color = TextDisabled)) { append("¿Aún no tienes cuenta? ") }
+                    withStyle(SpanStyle(color = TextDisabled)) { append(noAccount) }
                     withStyle(SpanStyle(color = PurpleSoft, fontWeight = FontWeight.SemiBold)) {
-                        append("Regístrate")
+                        append(register)
                     }
                 },
                 style = MaterialTheme.typography.bodyMedium,
