@@ -78,19 +78,19 @@
 | P-15 | Ranking del grupo |  | ⬜ Pendiente |
 | C-08 | `GroupCard` / `MemberRow` |  | ⬜ Pendiente |
 
-### 3.4. Perfil, galerías y funcionalidades sociales — POR ELEGIR
+### 3.4. Perfil, galerías y funcionalidades sociales — Nahom
 
 | ID | Tarea | Responsable | Estado |
 |---|---|---|---|
-| P-17 | Perfil | Nati | 🟡 En curso |
-| P-18 | Editar perfil |  | ⬜ Pendiente |
-| P-19 | Galería personal |  | ⬜ Pendiente |
-| P-20 | Galería de otro usuario |  | ⬜ Pendiente |
-| P-21 | Favoritos |  | ⬜ Pendiente |
-| P-22 | Notificaciones |  | ⬜ Pendiente |
-| P-24 | Administrar catálogo de retos (admin de la app) |  | ⬜ Pendiente |
-| P-25 | Configuración / cuenta |  | ⬜ Pendiente |
-| C-09 | `VoteButtons` / `ReactionBar` |  | ⬜ Pendiente |
+| P-17 | Perfil | Nahom | ✅ Hecho |
+| P-18 | Editar perfil | Nahom | ✅ Hecho |
+| P-19 | Galería personal | Nahom | ✅ Hecho |
+| P-20 | Galería de otro usuario | Nahom | ✅ Hecho |
+| P-21 | Favoritos | Nahom | ✅ Hecho |
+| P-22 | Notificaciones | Nahom | ✅ Hecho |
+| P-24 | Administrar catálogo de retos (admin de la app) | Nahom | ✅ Hecho |
+| P-25 | Configuración / cuenta | Nahom | ✅ Hecho |
+| C-09 | `VoteButtons` / `ReactionBar` | Nahom | ✅ Hecho |
 
 ---
 
