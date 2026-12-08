@@ -1,9 +1,11 @@
-"""Pruebas de las reglas de Firestore contra el emulador (T-18).
+r"""Pruebas de las reglas de Firestore contra el emulador (T-18).
 
 Se ejecutan solo cuando hay un emulador de Firestore disponible:
 
     firebase emulators:exec --only firestore --project demo-kadai-rules \
-        "functions/venv/Scripts/python -m pytest functions/tests/test_security_rules.py -q"
+        "functions\venv\Scripts\python.exe -m pytest functions/tests/test_security_rules.py -q"
+
+(En Windows la ruta del intérprete va con barras invertidas porque la ejecuta cmd.exe.)
 
 `emulators:exec` define FIRESTORE_EMULATOR_HOST; sin esa variable el módulo se omite.
 El emulador acepta tokens sin firmar, así que cada usuario se simula con su `uid`.
