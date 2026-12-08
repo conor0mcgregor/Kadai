@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -103,10 +104,13 @@ fun KadaiApp(
             }
         }
     ) { paddingValues ->
+        // Se consumen los insets que ya aplica el Scaffold para que las pantallas que piden
+        // statusBarsPadding()/navigationBarsPadding() no los sumen dos veces.
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                .consumeWindowInsets(paddingValues)
         ) {
             KadaiNavHost(navController = navController)
         }
