@@ -1,5 +1,7 @@
 # Kadai · Léeme antes de empezar (mensaje para el equipo)
 
+> **Nota (entrega final):** este documento describe la fase inicial, cuando se trabajaba solo con repositorios falsos. Hoy la app usa Firebase y los `Fake*Repository` se activan con `-Pkadai.demo=true`. Para configurar, compilar y ejecutar la versión final consulta el `README.md`; para la arquitectura y la defensa, `DEFENSA.md`.
+
 Hola equipo:
 
 El proyecto ya tiene la **base** montada. No hay que esperar a Firebase ni a nadie para empezar: podéis coger tareas ahora mismo. Este documento explica lo que ya existe, lo que falta y cómo elegir vuestro trabajo.
