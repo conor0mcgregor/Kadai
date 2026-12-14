@@ -318,10 +318,10 @@ Recorrido (≈ 8 min):
 
 ## 11. Uso de IA generativa
 
-- **Herramienta**: Claude Code (modelo Claude Opus 5.5 de Anthropic) en el entorno de desarrollo.
-- **Para qué se usó**: integrar las ramas del equipo, completar tareas pendientes de pantallas y transversales, implementar los adaptadores de Firebase, las Cloud Functions y las reglas de seguridad, escribir pruebas, depurar con el Emulator Suite y redactar documentación.
-- **Cómo se verificó**: compilación y tests en cada cambio (`testDebugUnitTest`, `assembleDebug`), tests de reglas contra el emulador y un recorrido E2E real con dos usuarios. Los errores que aparecieron (listados en la sección 9) se diagnosticaron con `logcat`, los registros del emulador y las respuestas de las reglas, y se corrigieron con commits pequeños y descriptivos.
-- **Responsabilidad**: el equipo ha revisado el código y debe poder explicarlo; este documento existe precisamente para eso. Los commits asistidos llevan la línea `Co-Authored-By` correspondiente.
+- **Herramientas**: Claude Code (Anthropic) y Gemini (Google Antigravity) en el entorno de desarrollo.
+- **Para qué se usaron**: integrar las ramas del equipo, completar tareas pendientes de pantallas y transversales, implementar los adaptadores de Firebase, las Cloud Functions y las reglas de seguridad, actualizar las pruebas tras el rediseño UI, depurar con el Emulator Suite y redactar documentación.
+- **Cómo se verificó**: compilación y tests en cada cambio (`testDebugUnitTest`, `connectedDebugAndroidTest`, `assembleDebug`), tests de reglas contra el emulador y recorrido E2E con dos usuarios. Los errores que aparecieron (listados en la sección 9) se diagnosticaron con `logcat`, los registros del emulador y las respuestas de las reglas, y se corrigieron con commits pequeños y descriptivos.
+- **Responsabilidad**: el equipo ha revisado el código y comprende su funcionamiento para la defensa técnica; este documento resume esas decisiones.
 
 ## 12. Preguntas probables y respuestas
 

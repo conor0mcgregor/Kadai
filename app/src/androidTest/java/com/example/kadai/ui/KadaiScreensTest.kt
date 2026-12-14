@@ -1,10 +1,10 @@
 package com.example.kadai.ui
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -60,7 +60,7 @@ class KadaiScreensTest {
     }
 
     @Test
-    fun groupProofs_ownProofHasNoVoteButtons() {
+    fun groupProofs_ownProofHasNoVoteControls() {
         val voted = mutableListOf<Pair<String, Boolean>>()
         compose.setContent {
             KadaiTheme {
@@ -83,9 +83,14 @@ class KadaiScreensTest {
         }
 
         compose.onNodeWithText("No puedes votar tu propia prueba").assertIsDisplayed()
-        // Solo la prueba ajena ofrece votos.
-        compose.onAllNodesWithContentDescription("Votos positivos", substring = true).assertCountEquals(1)
-        compose.onNodeWithContentDescription("Votos positivos", substring = true).performClick()
+        // Solo la prueba ajena ofrece el control deslizante de votación.
+        val voteControls = compose.onAllNodesWithContentDescription("Votar la prueba", substring = true)
+        voteControls.assertCountEquals(1)
+        val actions = voteControls[0].fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        compose.runOnUiThread {
+            assertTrue(actions.first { it.label == "Votar válida" }.action())
+        }
+        compose.waitForIdle()
 
         assertEquals(listOf("other" to true), voted)
     }

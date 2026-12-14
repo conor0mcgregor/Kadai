@@ -4,7 +4,7 @@
 >
 > **Este archivo es el tablero oficial:** aquí se elige la tarea y se pone el nombre. **No hay reparto obligatorio**: coge lo que quieras de los módulos "POR ELEGIR" o especialízate en un módulo entero.
 >
-> ✅ **Estado final (8 de diciembre de 2026):** todas las tareas están hechas y Firebase está integrado. La rama de entrega `ossama/entrega-final` reúne el trabajo de todo el equipo. Arquitectura y decisiones en `DEFENSA.md`; pruebas en `PRUEBAS.md`.
+> ✅ **Estado final (14 de diciembre de 2026):** todas las tareas están hechas y Firebase está integrado. La versión de entrega (`v1.0.0`, en `development` y `master`) reúne el trabajo de todo el equipo. Arquitectura y decisiones en `DEFENSA.md`; pruebas en `PRUEBAS.md`.
 
 ---
 

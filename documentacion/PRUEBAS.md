@@ -1,6 +1,6 @@
 # KADAI · Plan y resultados de pruebas
 
-Cómo se ha verificado la aplicación, cómo repetir cada prueba y qué resultado dio. Última ejecución: **8 de diciembre de 2026**, rama `ossama/entrega-final`.
+Cómo se ha verificado la aplicación, cómo repetir cada prueba y qué resultado dio. Última ejecución: **14 de diciembre de 2026**, versión de entrega `v1.0.0` (ramas `development` / `master`).
 
 ## 1. Resumen de resultados
 
@@ -48,7 +48,7 @@ firebase emulators:exec --only firestore --project demo-kadai-rules "functions\v
 | Test | Qué comprueba |
 |---|---|
 | `login_showsErrorAndForwardsActions` | El error se muestra y los botones llaman a sus callbacks |
-| `groupProofs_ownProofHasNoVoteButtons` | La prueba propia muestra el aviso y no tiene botones de voto; votar la ajena llega al ViewModel |
+| `groupProofs_ownProofHasNoVoteControls` | La prueba propia muestra el aviso y no tiene control de voto; la ajena expone `SwipeToVote` y la acción de accesibilidad "Votar válida" llega al ViewModel |
 | `groupProofs_showsEmptyState` | Estado vacío cuando nadie ha entregado |
 | `errorState_retries` | El estado de error ofrece reintentar |
 | `bottomNav_showsBadgeAndNavigates` | Badge de avisos y navegación entre pestañas |
