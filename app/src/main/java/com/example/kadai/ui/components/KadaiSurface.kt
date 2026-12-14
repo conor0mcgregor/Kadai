@@ -35,11 +35,17 @@ fun KadaiCard(
 ) {
     Column(
         modifier = modifier
+            .then(
+                if (onClick != null) {
+                    Modifier.pressable(shape = RoundedCornerShape(18.dp), pressedScale = 0.98f, onClick = onClick)
+                } else {
+                    Modifier
+                }
+            )
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
             .background(Surface)
             .border(1.dp, Border, RoundedCornerShape(18.dp))
-            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
             .padding(16.dp),
         content = content
     )

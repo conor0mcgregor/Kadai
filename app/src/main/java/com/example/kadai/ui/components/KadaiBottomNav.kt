@@ -1,6 +1,7 @@
 package com.example.kadai.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -33,10 +35,13 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.kadai.R
 import com.example.kadai.ui.theme.BorderStrong
 import com.example.kadai.ui.theme.PurplePrimary
 import com.example.kadai.ui.theme.PurpleSoft
@@ -80,7 +85,7 @@ fun KadaiBottomNav(
             // 1. INICIO
             KadaiNavItem(
                 icon = Icons.Outlined.Home,
-                label = "Inicio",
+                label = stringResource(R.string.nav_home),
                 isSelected = currentRoute == "home",
                 enabled = "home" in availableRoutes,
                 onClick = { onRouteChange("home") }
@@ -89,7 +94,7 @@ fun KadaiBottomNav(
             // 2. GRUPOS
             KadaiNavItem(
                 icon = Icons.Outlined.Group,
-                label = "Grupos",
+                label = stringResource(R.string.nav_groups),
                 isSelected = currentRoute == "groups",
                 enabled = "groups" in availableRoutes,
                 onClick = { onRouteChange("groups") }
@@ -99,6 +104,11 @@ fun KadaiBottomNav(
             val challengeEnabled = "challenge" in availableRoutes
             Box(
                 modifier = Modifier
+                    .pressable(
+                        enabled = challengeEnabled,
+                        shape = RoundedCornerShape(18.dp),
+                        pressedScale = 0.92f
+                    ) { onRouteChange("challenge") }
                     .size(54.dp)
                     .alpha(if (challengeEnabled) 1f else 0.45f)
                     .clip(RoundedCornerShape(18.dp))
@@ -107,13 +117,12 @@ fun KadaiBottomNav(
                             colors = listOf(PurplePrimary, Color(0xFF9333EA))
                         )
                     )
-                    .border(2.dp, PurpleSoft.copy(alpha = 0.4f), RoundedCornerShape(18.dp))
-                    .clickable(enabled = challengeEnabled) { onRouteChange("challenge") },
+                    .border(2.dp, PurpleSoft.copy(alpha = 0.4f), RoundedCornerShape(18.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Outlined.FlashOn,
-                    contentDescription = "Reto del día",
+                    contentDescription = stringResource(R.string.nav_daily_challenge),
                     tint = Color.White,
                     modifier = Modifier.size(24.dp)
                 )
@@ -122,7 +131,7 @@ fun KadaiBottomNav(
             // 4. NOTIFICACIONES
             KadaiNavItem(
                 icon = Icons.Outlined.Notifications,
-                label = "Avisos",
+                label = stringResource(R.string.nav_notifications),
                 isSelected = currentRoute == "notifs",
                 enabled = "notifs" in availableRoutes,
                 badgeCount = notifCount,
@@ -132,7 +141,7 @@ fun KadaiBottomNav(
             // 5. PERFIL
             KadaiNavItem(
                 icon = Icons.Outlined.Person,
-                label = "Perfil",
+                label = stringResource(R.string.nav_profile),
                 isSelected = currentRoute == "profile",
                 enabled = "profile" in availableRoutes,
                 onClick = { onRouteChange("profile") }
@@ -154,8 +163,19 @@ private fun KadaiNavItem(
         targetValue = if (isSelected) PurplePrimary.copy(alpha = 0.16f) else Color.Transparent,
         label = "nav_bg"
     )
-    val iconTint  = if (isSelected) PurpleSoft else TextGhost
-    val textColor = if (isSelected) PurpleSoft else TextGhost
+    val iconTint by animateColorAsState(
+        targetValue = if (isSelected) PurpleSoft else TextGhost,
+        label = "nav_tint"
+    )
+    val textColor = iconTint
+    // Al seleccionarse el icono da un pequeño salto: confirma el cambio de pestaña sin texto extra.
+    val iconScale = remember { Animatable(1f) }
+    LaunchedEffect(isSelected) {
+        if (isSelected) {
+            iconScale.animateTo(1.15f, KadaiMotion.press())
+            iconScale.animateTo(1f, KadaiMotion.momentum())
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -193,7 +213,12 @@ private fun KadaiNavItem(
                     imageVector     = icon,
                     contentDescription = if (enabled) label else "$label (próximamente)",
                     tint            = iconTint,
-                    modifier        = Modifier.size(22.dp)
+                    modifier        = Modifier
+                        .size(22.dp)
+                        .graphicsLayer {
+                            scaleX = iconScale.value
+                            scaleY = iconScale.value
+                        }
                 )
             }
 

@@ -30,6 +30,8 @@ data class GroupProofItem(
 data class GroupProofsUiState(
     val isLoading: Boolean = true,
     val error: String? = null,
+    /** Fallo de una acción puntual; no oculta el contenido. */
+    val actionError: String? = null,
     val groupId: String = "",
     val groupName: String = "",
     val groupPhotoUrl: String? = null,

@@ -16,9 +16,8 @@ fun normalizeInviteCode(raw: String): String =
         .filter { it.isLetterOrDigit() }
 
 /**
- * Genera un código legible a partir del nombre del grupo. Es una regla de
- * presentación provisional: cuando exista backend, el código se persistirá
- * en el grupo y no dependerá del nombre.
+ * Genera un código legible a partir del nombre del grupo. El código se guarda en el
+ * grupo al crearlo y no cambia aunque se renombre.
  */
 fun generateInviteCode(name: String): String {
     val base = normalizeInviteCode(name).take(CODE_LENGTH)
@@ -39,5 +38,31 @@ fun uniqueInviteCode(name: String, existingCodes: Collection<String>): String {
         val candidate = (base.take(CODE_LENGTH) + suffix)
         if (candidate !in used) return candidate
         suffix++
+    }
+}
+
+private const val MAX_ALLOCATION_ATTEMPTS = 50
+private const val RANDOM_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+/**
+ * Busca el primer código libre partiendo del nombre (`PANDIL`, `PANDIL2`, …). Si se
+ * agotan los intentos, usa un código aleatorio sin caracteres ambiguos (0/O, 1/I).
+ */
+suspend fun allocateInviteCode(
+    name: String,
+    random: kotlin.random.Random = kotlin.random.Random.Default,
+    isAvailable: suspend (String) -> Boolean
+): String {
+    val base = generateInviteCode(name)
+    if (isAvailable(base)) return base
+    for (suffix in 2..MAX_ALLOCATION_ATTEMPTS) {
+        val candidate = base.take(CODE_LENGTH) + suffix
+        if (isAvailable(candidate)) return candidate
+    }
+    while (true) {
+        val candidate = (1..CODE_LENGTH)
+            .map { RANDOM_ALPHABET[random.nextInt(RANDOM_ALPHABET.length)] }
+            .joinToString("")
+        if (isAvailable(candidate)) return candidate
     }
 }

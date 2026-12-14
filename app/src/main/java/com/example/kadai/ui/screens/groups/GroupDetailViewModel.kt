@@ -5,9 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.example.kadai.domain.model.MemberRole
 import com.example.kadai.domain.model.Membership
 import com.example.kadai.domain.model.MembershipStatus
+import com.example.kadai.domain.usecase.allocateInviteCode
 import com.example.kadai.domain.usecase.buildGroupRanking
-import com.example.kadai.domain.usecase.uniqueInviteCode
 import com.example.kadai.ui.base.KadaiViewModel
+import com.example.kadai.ui.base.userMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
@@ -53,7 +54,7 @@ class GroupDetailViewModel(
                 _state.update {
                     it.copy(
                         isWorking = false,
-                        actionError = error.message ?: "No se pudo abandonar el grupo."
+                        actionError = error.userMessage("No se pudo abandonar el grupo.")
                     )
                 }
             }
@@ -71,7 +72,7 @@ class GroupDetailViewModel(
                     _state.update {
                         it.copy(
                             isWorking = false,
-                            actionError = error.message ?: "No se pudo eliminar el grupo."
+                            actionError = error.userMessage("No se pudo eliminar el grupo.")
                         )
                     }
                 }
@@ -94,16 +95,15 @@ class GroupDetailViewModel(
             runCatching {
                 val group = groupRepository.getGroup(groupId)
                     ?: error("El grupo ya no está disponible.")
-                val existingCodes = groupRepository.getAllGroups()
-                    .filter { it.groupId != groupId }
-                    .map { it.inviteCode }
                 groupRepository.updateGroup(
                     group.copy(
                         name = trimmedName,
                         description = description.trim(),
                         photoUrl = photoUrl,
                         inviteCode = group.inviteCode.ifBlank {
-                            uniqueInviteCode(trimmedName, existingCodes)
+                            allocateInviteCode(trimmedName) { code ->
+                                groupRepository.isInviteCodeAvailable(code)
+                            }
                         }
                     )
                 )
@@ -115,7 +115,7 @@ class GroupDetailViewModel(
                 _state.update {
                     it.copy(
                         isWorking = false,
-                        actionError = error.message ?: "No se pudo actualizar el grupo."
+                        actionError = error.userMessage("No se pudo actualizar el grupo.")
                     )
                 }
             }
@@ -134,7 +134,7 @@ class GroupDetailViewModel(
                     _state.update {
                         it.copy(
                             isLoading = false,
-                            error = error.message ?: "No se pudo cargar el grupo."
+                            error = error.userMessage("No se pudo cargar el grupo.")
                         )
                     }
                 }
@@ -205,6 +205,7 @@ class GroupDetailViewModel(
             userId = userId,
             displayName = user?.username ?: "Miembro",
             initial = user?.username?.firstOrNull()?.uppercase() ?: "?",
+            photoUrl = user?.photoUrl,
             roleLabel = if (role == MemberRole.ADMIN) "Admin" else "Miembro",
             isCurrentUser = userId == currentUserId,
             isInactive = status == MembershipStatus.INACTIVE

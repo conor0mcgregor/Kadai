@@ -5,7 +5,10 @@ package com.example.kadai.ui.navigation
  * Solo se definen los destinos que ya tienen pantalla implementada.
  */
 object Routes {
+    const val SPLASH = "splash"
     const val LOGIN = "login"
+    const val REGISTER = "register"
+    const val FORGOT_PASSWORD = "forgot_password"
     const val HOME = "home"
     const val GROUPS = "groups"
     const val CREATE_GROUP = "create_group"
@@ -22,6 +25,16 @@ object Routes {
     const val CHALLENGE_HISTORY = "challenge_history/{groupId}"
     const val PROPOSE_CHALLENGE = "propose_challenge"
 
+    const val PROFILE = "profile"
+    const val EDIT_PROFILE = "edit_profile"
+    const val MY_GALLERY = "my_gallery"
+    const val USER_GALLERY = "user_gallery/{userId}"
+    const val FAVORITES = "favorites"
+    const val NOTIFICATIONS = "notifications"
+    const val ADMIN_CHALLENGES = "admin_challenges"
+    const val SETTINGS = "settings"
+
+    fun userGallery(userId: String) = "user_gallery/$userId"
     fun groupDetail(groupId: String) = "group_detail/$groupId"
     fun manageMembers(groupId: String) = "manage_members/$groupId"
     fun ranking(groupId: String) = "ranking/$groupId"

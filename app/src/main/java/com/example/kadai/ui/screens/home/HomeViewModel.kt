@@ -9,11 +9,16 @@ import com.example.kadai.domain.model.Membership
 import com.example.kadai.domain.model.MembershipStatus
 import com.example.kadai.domain.model.Notification
 import com.example.kadai.domain.model.Proof
+import com.example.kadai.domain.model.User
 import com.example.kadai.domain.usecase.buildGroupRanking
 import com.example.kadai.domain.usecase.formatRelativeTime
+import com.example.kadai.domain.usecase.observeProofsInGroups
 import com.example.kadai.ui.base.KadaiViewModel
+import com.example.kadai.ui.base.userMessage
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -35,12 +40,14 @@ class HomeViewModel(application: Application) : KadaiViewModel(application) {
     val state = _state.asStateFlow()
 
     private var loadJob: Job? = null
+    private var pendingErrorJob: Job? = null
 
     init {
         load()
     }
 
     fun retry() {
+        pendingErrorJob?.cancel()
         _state.update { it.copy(isLoading = true, error = null) }
         load()
     }
@@ -48,40 +55,58 @@ class HomeViewModel(application: Application) : KadaiViewModel(application) {
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun load() {
         loadJob?.cancel()
-        val proofsFlow = challengeRepository.observeActiveChallenge().flatMapLatest { daily ->
-            if (daily == null) flowOf(emptyList())
-            else proofRepository.observeProofsForChallenge(daily.dailyChallengeId)
-        }
+        val groupsFlow = groupRepository.observeGroupsForUser(currentUserId)
+        val activeFlow = challengeRepository.observeActiveChallenge()
+        val proofsFlow = combine(groupsFlow, activeFlow) { groups, daily -> groups to daily }
+            .flatMapLatest { (groups, daily) ->
+                if (daily == null) {
+                    flowOf(ProofsSnapshot(emptyMap(), null))
+                } else {
+                    combine(
+                        proofRepository.observeProofsInGroups(
+                            groups.map { it.groupId },
+                            daily.dailyChallengeId
+                        ),
+                        proofRepository.observeMyProof(currentUserId, daily.dailyChallengeId)
+                    ) { byGroup, mine -> ProofsSnapshot(byGroup, mine) }
+                }
+            }
 
         loadJob = viewModelScope.launch {
             try {
                 combine(
-                    groupRepository.observeGroupsForUser(currentUserId),
-                    challengeRepository.observeActiveChallenge(),
+                    groupsFlow,
+                    activeFlow,
                     proofsFlow,
-                    notificationRepository.observeNotifications(currentUserId)
-                ) { groups, daily, proofs, notifications ->
-                    Snapshot(groups, daily, proofs, notifications)
+                    notificationRepository.observeNotifications(currentUserId),
+                    userRepository.observeUser(currentUserId)
+                ) { groups, daily, proofs, notifications, user ->
+                    Snapshot(groups, daily, proofs, notifications, user)
                 }.collect { snapshot ->
                     runCatching { buildState(snapshot) }
-                        .onSuccess { _state.value = it }
+                        .onSuccess {
+                            pendingErrorJob?.cancel()
+                            _state.value = it
+                        }
                         .onFailure { error ->
-                            _state.update {
-                                it.copy(
-                                    isLoading = false,
-                                    error = error.message ?: "No se pudieron cargar los datos."
-                                )
-                            }
+                            if (error is CancellationException) throw error
+                            showLoadError(error)
                         }
                 }
             } catch (error: Exception) {
-                _state.update {
-                    it.copy(
-                        isLoading = false,
-                        error = error.message ?: "No se pudieron cargar los datos."
-                    )
-                }
+                if (error is CancellationException) throw error
+                showLoadError(error)
             }
+        }
+    }
+
+    private fun showLoadError(error: Throwable) {
+        if (error is CancellationException) throw error
+        pendingErrorJob?.cancel()
+        val message = error.userMessage("No se pudieron cargar los datos.")
+        pendingErrorJob = viewModelScope.launch {
+            delay(700L)
+            _state.update { it.copy(isLoading = false, error = message) }
         }
     }
 
@@ -98,13 +123,16 @@ class HomeViewModel(application: Application) : KadaiViewModel(application) {
         val activeChallenge = snapshot.dailyChallenge
         val challengeContent = activeChallenge?.let { challengeRepository.getChallenge(it.challengeId) }
         val participants = primaryGroup?.let { stat ->
-            snapshot.proofs.count { it.userId in stat.memberIds }
+            snapshot.proofs.byGroup[stat.group.groupId].orEmpty().size
         } ?: 0
         val activity = buildActivity(snapshot, memberships, groups, now)
+        val user = snapshot.user
 
         return HomeUiState(
             isLoading = false,
             error = null,
+            userName = user?.username.orEmpty(),
+            photoUrl = user?.photoUrl,
             groups = groupStats.map { stat ->
                 HomeGroupItem(
                     id = stat.group.groupId,
@@ -127,8 +155,11 @@ class HomeViewModel(application: Application) : KadaiViewModel(application) {
                     } else {
                         "$participants de ${primaryGroup.memberCount} han participado"
                     },
-                    alreadySubmitted = snapshot.proofs.any { it.userId == currentUserId },
-                    isOpen = daily.status == DailyChallengeStatus.OPEN && daily.closesAt > now
+                    alreadySubmitted = snapshot.proofs.mine != null,
+                    isOpen = daily.status == DailyChallengeStatus.OPEN && daily.closesAt > now,
+                    participation = primaryGroup
+                        ?.takeIf { it.memberCount > 0 }
+                        ?.let { (participants.toFloat() / it.memberCount).coerceIn(0f, 1f) }
                 )
             },
             activity = activity,
@@ -180,9 +211,10 @@ class HomeViewModel(application: Application) : KadaiViewModel(application) {
                 }
             }
         }
-        val visibleAuthorIds = memberships.values.flatten().map { it.userId }.toSet()
-        return snapshot.proofs
-            .filter { it.userId != currentUserId && it.userId in visibleAuthorIds }
+        return snapshot.proofs.byGroup.values
+            .flatten()
+            .distinctBy { it.proofId }
+            .filter { it.userId != currentUserId }
             .sortedByDescending { it.updatedAt }
             .take(6)
             .map { proof ->
@@ -206,8 +238,14 @@ class HomeViewModel(application: Application) : KadaiViewModel(application) {
     private data class Snapshot(
         val groups: List<Group>,
         val dailyChallenge: DailyChallenge?,
-        val proofs: List<Proof>,
-        val notifications: List<Notification>
+        val proofs: ProofsSnapshot,
+        val notifications: List<Notification>,
+        val user: User?
+    )
+
+    private data class ProofsSnapshot(
+        val byGroup: Map<String, List<Proof>>,
+        val mine: Proof?
     )
 
     private data class GroupStat(

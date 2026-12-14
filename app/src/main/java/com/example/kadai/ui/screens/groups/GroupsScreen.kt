@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.kadai.ui.components.GroupCard
 import com.example.kadai.ui.components.KadaiEmptyState
+import com.example.kadai.ui.components.KadaiInlineError
 import com.example.kadai.ui.components.KadaiErrorState
 import com.example.kadai.ui.components.KadaiLoadingState
 import com.example.kadai.ui.components.KadaiPrimaryButton
@@ -70,11 +71,11 @@ fun GroupsScreen(
             .background(Background)
     ) {
         when {
-            state.isLoading -> KadaiLoadingState(
+            state.isLoading && state.groups.isEmpty() -> KadaiLoadingState(
                 modifier = Modifier.statusBarsPadding(),
                 message = "Cargando tus grupos…"
             )
-            state.error != null -> KadaiErrorState(
+            state.error != null && state.groups.isEmpty() -> KadaiErrorState(
                 message = state.error,
                 onRetry = onRetry,
                 modifier = Modifier.statusBarsPadding()
@@ -85,6 +86,15 @@ fun GroupsScreen(
                     .statusBarsPadding(),
                 contentPadding = PaddingValues(top = 12.dp, bottom = 120.dp)
             ) {
+                if (state.error != null) {
+                    item {
+                        KadaiInlineError(
+                            message = state.error,
+                            onRetry = onRetry,
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+                        )
+                    }
+                }
                 item {
                     Column(modifier = Modifier.padding(horizontal = 20.dp)) {
                         Text(

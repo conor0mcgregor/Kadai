@@ -30,8 +30,8 @@ import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material.icons.outlined.Leaderboard
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.PersonRemove
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -96,7 +96,8 @@ fun GroupDetailRoute(
     onRanking: (groupId: String) -> Unit,
     onHistory: (groupId: String) -> Unit,
     onGroupProofs: (groupId: String) -> Unit,
-    onGroupGone: () -> Unit
+    onGroupGone: () -> Unit,
+    onMemberClick: (userId: String) -> Unit = {}
 ) {
     val application = LocalContext.current.applicationContext as Application
     val viewModel: GroupDetailViewModel = viewModel(
@@ -117,6 +118,7 @@ fun GroupDetailRoute(
         onRanking = { onRanking(groupId) },
         onHistory = { onHistory(groupId) },
         onGroupProofs = { onGroupProofs(groupId) },
+        onMemberClick = onMemberClick,
         onLeaveGroup = viewModel::leaveGroup,
         onDeleteGroup = viewModel::deleteGroup,
         onUpdateGroup = viewModel::updateGroup,
@@ -135,6 +137,7 @@ fun GroupDetailScreen(
     onHistory: () -> Unit,
     onGroupProofs: () -> Unit,
     onLeaveGroup: () -> Unit,
+    onMemberClick: (String) -> Unit = {},
     onDeleteGroup: () -> Unit,
     onUpdateGroup: (String, String, String?, () -> Unit) -> Unit,
     onDismissError: () -> Unit,
@@ -313,7 +316,7 @@ fun GroupDetailScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "${state.memberCount} miembros activos",
+                                    text = if (state.memberCount == 1) "1 miembro activo" else "${state.memberCount} miembros activos",
                                     style = MaterialTheme.typography.titleSmall,
                                     color = TextPrimary,
                                     modifier = Modifier.weight(1f)
@@ -337,9 +340,13 @@ fun GroupDetailScreen(
                             MemberRow(
                                 displayName = member.displayName,
                                 initial = member.initial,
+                                photoUrl = member.photoUrl,
                                 roleLabel = member.roleLabel,
                                 isCurrentUser = member.isCurrentUser,
-                                isInactive = member.isInactive
+                                isInactive = member.isInactive,
+                                // P-20: la galería de otro miembro se abre desde su fila.
+                                modifier = if (member.isCurrentUser || member.isInactive) Modifier
+                                else Modifier.clickable { onMemberClick(member.userId) }
                             )
                         }
                     }
@@ -459,7 +466,7 @@ private fun GroupHeader(state: GroupDetailUiState, onEdit: () -> Unit) {
                         modifier = Modifier.size(14.dp)
                     )
                     Text(
-                        text = "${state.memberCount} miembros activos",
+                        text = if (state.memberCount == 1) "1 miembro activo" else "${state.memberCount} miembros activos",
                         style = MaterialTheme.typography.labelSmall,
                         color = TextDisabled
                     )

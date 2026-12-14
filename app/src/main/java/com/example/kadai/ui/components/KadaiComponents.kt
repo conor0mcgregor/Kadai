@@ -22,6 +22,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +46,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.kadai.ui.theme.Border
 import com.example.kadai.ui.theme.BorderStrong
 import com.example.kadai.ui.theme.PurplePrimary
@@ -144,7 +148,19 @@ fun KadaiTextField(
 
                     // Trailing icon (password toggle o custom)
                     if (isPassword) {
-                        // El toggle se maneja internamente
+                        IconButton(
+                            onClick = { passwordVisible = !passwordVisible },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (passwordVisible) Icons.Outlined.VisibilityOff
+                                else Icons.Outlined.Visibility,
+                                contentDescription = if (passwordVisible) "Ocultar contraseña"
+                                else "Mostrar contraseña",
+                                tint = TextMuted,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     } else if (trailingIcon != null) {
                         IconButton(
                             onClick = { onTrailingIconClick?.invoke() },
@@ -173,6 +189,18 @@ fun KadaiTextField(
             modifier = Modifier.padding(start = 4.dp)
         )
     }
+}
+
+/** Etiqueta en mayúsculas que acompaña a un campo de formulario. */
+@Composable
+fun KadaiFieldLabel(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text.uppercase(),
+        style = MaterialTheme.typography.labelSmall,
+        color = TextMuted,
+        letterSpacing = 0.5.sp,
+        modifier = modifier.padding(bottom = 8.dp)
+    )
 }
 
 /**

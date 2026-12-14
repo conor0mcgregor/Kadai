@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.viewModelScope
 import com.example.kadai.domain.usecase.formatShortDate
 import com.example.kadai.ui.base.KadaiViewModel
+import com.example.kadai.ui.base.userMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
@@ -40,7 +41,7 @@ class ChallengeHistoryViewModel(
                     _state.update {
                         it.copy(
                             isLoading = false,
-                            error = error.message ?: "No se pudo cargar el historial."
+                            error = error.userMessage("No se pudo cargar el historial.")
                         )
                     }
                 }
@@ -52,13 +53,15 @@ class ChallengeHistoryViewModel(
             ?: error("El grupo ya no está disponible.")
         val memberIds = groupRepository.getMembershipsForGroup(groupId).map { it.userId }.toSet()
         val history = challengeRepository.getChallengeHistory()
+            .filter { it.publishedAt >= group.createdAt }
             .sortedByDescending { it.publishedAt }
 
         val items = history.map { daily ->
             val challenge = challengeRepository.getChallenge(daily.challengeId)
-            val proofs = proofRepository.observeProofsForChallenge(daily.dailyChallengeId).first()
-            val groupProofs = proofs.filter { it.userId in memberIds }
-            val myProof = proofs.firstOrNull { it.userId == currentUserId }
+            val groupProofs = proofRepository
+                .observeGroupProofs(groupId, daily.dailyChallengeId)
+                .first()
+            val myProof = groupProofs.firstOrNull { it.userId == currentUserId }
             val validation = myProof?.let {
                 proofRepository.getValidationForGroup(it.proofId, groupId)
             }

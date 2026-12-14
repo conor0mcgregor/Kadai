@@ -4,7 +4,7 @@
 >
 > **Este archivo es el tablero oficial:** aquí se elige la tarea y se pone el nombre. **No hay reparto obligatorio**: coge lo que quieras de los módulos "POR ELEGIR" o especialízate en un módulo entero.
 >
-> ⚠️ Trabajamos en la rama `development`. **No conectes Firebase todavía**: hay repositorios falsos listos para trabajar sin backend.
+> ✅ **Estado final (14 de diciembre de 2026):** todas las tareas están hechas y Firebase está integrado. La versión de entrega (`v1.0.0`, en `development` y `master`) reúne el trabajo de todo el equipo. Arquitectura y decisiones en `DEFENSA.md`; pruebas en `PRUEBAS.md`.
 
 ---
 
@@ -41,16 +41,16 @@
 
 ## 🎯 Módulos para elegir
 
-### 3.1. Autenticación — POR ELEGIR
+### 3.1. Autenticación — OSSAMA
 
 | ID | Tarea | Responsable | Estado |
 |---|---|---|---|
-| P-01 | Splash / arranque |  | ⬜ Pendiente |
-| P-02 | Inicio de sesión (mejorar el existente: validación, iconos, conectar callbacks) |  | ⬜ Pendiente |
-| P-03 | Registro |  | ⬜ Pendiente |
-| P-04 | Recuperar contraseña |  | ⬜ Pendiente |
-| C-03 | Unificar campos de texto y toggle de contraseña |  | ⬜ Pendiente |
-| C-11 | Iconos/assets reales (logo, Google, ojo de contraseña) |  | ⬜ Pendiente |
+| P-01 | Splash / arranque | OSSAMA | ✅ Hecho |
+| P-02 | Inicio de sesión (mejorar el existente: validación, iconos, conectar callbacks) | OSSAMA | ✅ Hecho |
+| P-03 | Registro | OSSAMA | ✅ Hecho |
+| P-04 | Recuperar contraseña | OSSAMA | ✅ Hecho |
+| C-03 | Unificar campos de texto y toggle de contraseña | OSSAMA | ✅ Hecho |
+| C-11 | Iconos/assets reales (logo, Google, ojo de contraseña) | OSSAMA | ✅ Hecho |
 
 ### 3.2. Inicio y reto diario — OSSAMA
 
@@ -78,19 +78,19 @@
 | P-15 | Ranking del grupo | OSSAMA | ✅ Hecho |
 | C-08 | `GroupCard` / `MemberRow` | OSSAMA | ✅ Hecho |
 
-### 3.4. Perfil, galerías y funcionalidades sociales — POR ELEGIR
+### 3.4. Perfil, galerías y funcionalidades sociales — Nahom
 
 | ID | Tarea | Responsable | Estado |
 |---|---|---|---|
-| P-17 | Perfil |  | ⬜ Pendiente |
-| P-18 | Editar perfil |  | ⬜ Pendiente |
-| P-19 | Galería personal |  | ⬜ Pendiente |
-| P-20 | Galería de otro usuario |  | ⬜ Pendiente |
-| P-21 | Favoritos |  | ⬜ Pendiente |
-| P-22 | Notificaciones |  | ⬜ Pendiente |
-| P-24 | Administrar catálogo de retos (admin de la app) |  | ⬜ Pendiente |
-| P-25 | Configuración / cuenta |  | ⬜ Pendiente |
-| C-09 | `VoteButtons` / `ReactionBar` |  | ⬜ Pendiente |
+| P-17 | Perfil | Nahom | ✅ Hecho |
+| P-18 | Editar perfil | Nahom | ✅ Hecho |
+| P-19 | Galería personal | Nahom | ✅ Hecho |
+| P-20 | Galería de otro usuario | Nahom | ✅ Hecho |
+| P-21 | Favoritos | Nahom | ✅ Hecho |
+| P-22 | Notificaciones | Nahom | ✅ Hecho |
+| P-24 | Administrar catálogo de retos (admin de la app) | Nahom | ✅ Hecho |
+| P-25 | Configuración / cuenta | Nahom | ✅ Hecho |
+| C-09 | `VoteButtons` / `ReactionBar` | Nahom | ✅ Hecho |
 
 ---
 
@@ -98,22 +98,22 @@
 
 | ID | Tarea | Responsable | Estado |
 |---|---|---|---|
-| T-04 | Añadir Coil (imágenes) y dependencias de ViewModel |  | ⬜ Pendiente |
-| T-10 | ViewModels + `UiState` por pantalla (todavía no hay ninguno) |  | ⬜ Pendiente |
-| T-11 | Permisos en `AndroidManifest` (INTERNET, multimedia, cámara, notificaciones) |  | ⬜ Pendiente |
-| T-12 | Migrar textos a `strings.xml` |  | ⬜ Pendiente |
-| T-13 / T-14 | Insets del sistema y accesibilidad |  | ⬜ Pendiente |
-| T-15 | Mapa de navegación completo (qué callback lleva a cada pantalla) |  | ⬜ Pendiente |
-| C-02 / C-04 / C-05 / C-06 / C-07 | Botones, TopBar, tarjetas, carga de imágenes, estados carga/error/vacío |  | ⬜ Pendiente |
-| D-01 … D-10 | Decisiones pendientes del documento (zonas horarias, límites de vídeo, privacidad de galerías…) |  | ⬜ Pendiente |
-| T-16 … T-19 | Pruebas unitarias, UI, integración y demo |  | Más adelante |
-| F-01 … F-08 | Firebase (proyecto, Firestore, Storage, Functions, FCM) |  | **Después de las pantallas** |
+| T-04 | Añadir Coil (imágenes) y dependencias de ViewModel | OSSAMA | ✅ Hecho |
+| T-10 | ViewModels + `UiState` por pantalla | OSSAMA, Nahom (cada uno en sus módulos) | ✅ Hecho |
+| T-11 | Permisos en `AndroidManifest` (INTERNET, notificaciones; la galería usa el selector del sistema y no necesita permisos) | OSSAMA | ✅ Hecho |
+| T-12 | Migrar textos a `strings.xml` (marca, navegación, componentes, Login e Inicio) | OSSAMA | ✅ Hecho |
+| T-13 / T-14 | Insets del sistema y accesibilidad | OSSAMA | ✅ Hecho |
+| T-15 | Mapa de navegación completo (`DEFENSA.md` §3) | OSSAMA | ✅ Hecho |
+| C-02 / C-04 / C-05 / C-06 / C-07 | Botones, TopBar, tarjetas, carga de imágenes, estados carga/error/vacío | OSSAMA, Nahom | ✅ Hecho |
+| D-01 … D-10 | Decisiones del documento (`DEFENSA.md` §8) | OSSAMA | ✅ Hecho |
+| T-16 … T-19 | Pruebas unitarias, UI, reglas de seguridad, E2E y guion de demo (`PRUEBAS.md`, `DEFENSA.md` §10) | OSSAMA | ✅ Hecho |
+| F-01 … F-08 | Firebase (proyecto, Firestore, Storage, Functions, FCM) | OSSAMA | ✅ Hecho y desplegado |
 
 ---
 
 ## 📌 Reglas para todos
 
-- **Sin Firebase aún.** Usa los repositorios falsos (`Fake*Repository`) y `MockData`. Cuando llegue el momento, se cambia solo `AppContainer`.
+- **Firebase integrado.** Los repositorios falsos siguen disponibles con `-Pkadai.demo=true` para desarrollar pantallas sin red; `AppContainer` decide qué implementación se usa.
 - Cada pantalla debe funcionar **con datos de ejemplo** y exponer callbacks, sin llamar a Firebase directamente.
 - Antes de marcar `Hecho`, revisa la lista "Definición de terminado" al final de `Pantallas_y_Tareas.md`.
 - Si una tarea ya la tiene otra persona, **no la dupliques**: elige otra o pregunta.

@@ -58,7 +58,7 @@ Reglas de dependencia:
 
 ### UI/UX
 - Usa `KadaiTheme` y los colores de `ui/theme/Color.kt`.
-- Reutiliza `ui/components/`: `KadaiTopBar`, `KadaiCard`, `KadaiSectionHeader`, estados, botones, `ChallengeCard`, `GroupCard`, `MemberRow`, `VoteButtons`, `ReactionBar`, `ProofPicker`, `ProofMedia`, `KadaiBottomNav`.
+- Reutiliza `ui/components/`: `KadaiTopBar`, `KadaiCard`, `KadaiSectionHeader`, estados, botones, `ChallengeCard`, `GroupCard`, `MemberRow`, `SwipeToVote`, `ReactionBar`, `ProofPicker`, `ProofMedia`, `UserAvatar`, `KadaiMotion`, `KadaiBottomNav`.
 - No dupliques estilos ni crees una segunda barra de navegación.
 - Respeta insets (`statusBarsPadding`, `navigationBarsPadding`, `imePadding`) y añade `contentDescription` a iconos e imágenes.
 - Textos visibles en español; la migración a `strings.xml` es una tarea transversal pendiente (T-12), no la mezcles con funcionalidades salvo que la tarea lo pida.

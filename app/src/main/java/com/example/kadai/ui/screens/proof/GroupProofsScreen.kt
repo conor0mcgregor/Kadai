@@ -2,6 +2,7 @@ package com.example.kadai.ui.screens.proof
 
 import android.app.Application
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -41,8 +42,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.kadai.domain.model.MediaType
 import com.example.kadai.domain.model.ReactionType
 import com.example.kadai.ui.base.KadaiViewModelFactory
-import com.example.kadai.ui.components.KadaiCard
 import com.example.kadai.ui.components.GroupAvatar
+import com.example.kadai.ui.components.KadaiActionError
+import com.example.kadai.ui.components.KadaiCard
 import com.example.kadai.ui.components.KadaiEmptyState
 import com.example.kadai.ui.components.KadaiErrorState
 import com.example.kadai.ui.components.KadaiLoadingState
@@ -50,13 +52,13 @@ import com.example.kadai.ui.components.KadaiStatusPill
 import com.example.kadai.ui.components.KadaiTopBar
 import com.example.kadai.ui.components.ProofThumbnail
 import com.example.kadai.ui.components.ReactionBar
-import com.example.kadai.ui.components.VoteButtons
+import com.example.kadai.ui.components.SwipeToVote
 import com.example.kadai.ui.theme.Background
 import com.example.kadai.ui.theme.Border
 import com.example.kadai.ui.theme.KadaiTheme
 import com.example.kadai.ui.theme.PurpleSoft
-import com.example.kadai.ui.theme.Surface
 import com.example.kadai.ui.theme.Success
+import com.example.kadai.ui.theme.Surface
 import com.example.kadai.ui.theme.TextDisabled
 import com.example.kadai.ui.theme.TextMuted
 import com.example.kadai.ui.theme.TextPrimary
@@ -81,6 +83,7 @@ fun GroupProofsRoute(
         onOpenProof = { proofId -> onOpenProof(groupId, proofId) },
         onVote = viewModel::vote,
         onToggleReaction = viewModel::toggleReaction,
+        onDismissActionError = viewModel::clearActionError,
         onRetry = viewModel::retry
     )
 }
@@ -94,7 +97,8 @@ fun GroupProofsScreen(
     onVote: (GroupProofItem, Boolean) -> Unit,
     onToggleReaction: (String, ReactionType) -> Unit,
     onRetry: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onDismissActionError: () -> Unit = {}
 ) {
     Column(
         modifier = modifier
@@ -137,6 +141,10 @@ fun GroupProofsScreen(
                     Spacer(modifier = Modifier.height(14.dp))
                     FilterRow(selected = state.filter, onFilterChange = onFilterChange)
                     Spacer(modifier = Modifier.height(14.dp))
+                    state.actionError?.let { message ->
+                        KadaiActionError(message = message, onDismiss = onDismissActionError)
+                        Spacer(modifier = Modifier.height(12.dp))
+                    }
                 }
 
                 if (state.items.isEmpty()) {
@@ -149,6 +157,10 @@ fun GroupProofsScreen(
                         }
                     )
                 } else {
+                    // Solo la primera prueba pendiente de tu voto enseña el gesto con un amago.
+                    val hintProofId = state.items
+                        .firstOrNull { !it.isOwn && it.userVote == null }
+                        ?.proofId
                     LazyColumn(
                         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 40.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -157,6 +169,7 @@ fun GroupProofsScreen(
                             GroupProofCard(
                                 item = item,
                                 votingEnabled = state.isOpen,
+                                showVoteHint = state.isOpen && item.proofId == hintProofId,
                                 onOpen = { onOpenProof(item.proofId) },
                                 onVote = { positive -> onVote(item, positive) },
                                 onToggleReaction = { type -> onToggleReaction(item.proofId, type) }
@@ -198,6 +211,7 @@ private fun FilterRow(
 private fun GroupProofCard(
     item: GroupProofItem,
     votingEnabled: Boolean,
+    showVoteHint: Boolean,
     onOpen: () -> Unit,
     onVote: (Boolean) -> Unit,
     onToggleReaction: (ReactionType) -> Unit
@@ -205,11 +219,12 @@ private fun GroupProofCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(20.dp))
             .background(Surface)
+            .border(1.dp, Border, RoundedCornerShape(20.dp))
             .clickable { onOpen() }
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -255,12 +270,13 @@ private fun GroupProofCard(
                 )
             }
         } else {
-            VoteButtons(
+            SwipeToVote(
                 positiveVotes = item.positiveVotes,
                 negativeVotes = item.negativeVotes,
                 userVote = item.userVote,
                 enabled = votingEnabled,
-                onVote = onVote
+                onVote = onVote,
+                showHint = showVoteHint
             )
         }
 

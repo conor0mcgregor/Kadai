@@ -3,6 +3,7 @@ package com.example.kadai.ui.screens.groups
 import android.app.Application
 import androidx.lifecycle.viewModelScope
 import com.example.kadai.ui.base.KadaiViewModel
+import com.example.kadai.ui.base.userMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -44,7 +45,7 @@ class InviteViewModel(
                     _state.update {
                         it.copy(
                             isLoading = false,
-                            error = error.message ?: "No se pudo preparar la invitación."
+                            error = error.userMessage("No se pudo preparar la invitación.")
                         )
                     }
                 }

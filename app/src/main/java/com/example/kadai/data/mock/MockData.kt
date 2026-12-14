@@ -28,6 +28,12 @@ object MockData {
 
     val currentUserId = "user_alex"
 
+    /** Contraseña común de las cuentas de ejemplo en el modo sin backend. */
+    const val DEMO_PASSWORD = "kadai123"
+
+    /** Administradores de la aplicación (catálogo de retos). */
+    val appAdminIds = setOf("user_alex")
+
     val users = listOf(
         User(uid = "user_alex",   username = "Alex García",  email = "alex@kadai.app",   streak = 7,  createdAt = 1700000000L),
         User(uid = "user_maria",  username = "María R.",     email = "maria@kadai.app",  streak = 5,  createdAt = 1700000100L),
@@ -65,6 +71,7 @@ object MockData {
     // ── Retos ─────────────────────────────────────────────────────────────────
 
     val challenges = listOf(
+        Challenge(challengeId = "proposal_001", title = "Baila en el ascensor", description = "Graba 10 segundos bailando en un ascensor", category = "Atrevido", createdBy = "user_maria", status = ChallengeStatus.PENDING, createdAt = 1699900300L),
         Challenge(challengeId = "ch_001", title = "Grita en medio de la calle", description = "Sube un vídeo gritando en medio de la calle, cuando antes lo hagas, más puntos te llevas", category = "Atrevido", createdBy = "admin", status = ChallengeStatus.APPROVED, createdAt = 1699900000L),
         Challenge(challengeId = "ch_002", title = "Desayuno saludable", description = "Fotografía tu desayuno más saludable del mes", category = "Lifestyle", createdBy = "admin", status = ChallengeStatus.APPROVED, createdAt = 1699900100L),
         Challenge(challengeId = "ch_003", title = "Selfie al amanecer", description = "Despiértate a tiempo y haz una foto al amanecer", category = "Naturaleza", createdBy = "admin", status = ChallengeStatus.APPROVED, createdAt = 1699900200L),
@@ -138,14 +145,14 @@ object MockData {
     // ── Favoritos ─────────────────────────────────────────────────────────────
 
     val favorites = listOf(
-        Favorite(userId = "user_alex", proofId = "proof_003", savedAt = System.currentTimeMillis() - 100_000L),
+        Favorite(userId = "user_alex", proofId = "proof_003", savedAt = System.currentTimeMillis() - 100_000L, groupId = "group_pandilla"),
     )
 
     // ── Notificaciones ────────────────────────────────────────────────────────
 
     val notifications = listOf(
         Notification(notificationId = "notif_001", userId = "user_alex", type = NotificationType.NEW_CHALLENGE,    title = "¡Nuevo reto del día!",          body = "Grita en medio de la calle. ¡Atrévete!",        relatedId = "daily_001",  createdAt = System.currentTimeMillis() - 3_600_000L),
-        Notification(notificationId = "notif_002", userId = "user_alex", type = NotificationType.PROOF_VOTED,      title = "María valoró tu prueba",        body = "María R. ha votado positivamente tu prueba.",   relatedId = "proof_001",  createdAt = System.currentTimeMillis() - 1_800_000L),
-        Notification(notificationId = "notif_003", userId = "user_alex", type = NotificationType.REACTION_RECEIVED, title = "Sara reaccionó a tu prueba",   body = "Sara L. reaccionó con 🔥 a tu prueba.",         relatedId = "proof_001",  createdAt = System.currentTimeMillis() - 900_000L,  readAt = System.currentTimeMillis() - 600_000L),
+        Notification(notificationId = "notif_002", userId = "user_alex", type = NotificationType.PROOF_VOTED,      title = "María valoró tu prueba",        body = "María R. ha votado positivamente tu prueba.",   relatedId = "proof_001",  createdAt = System.currentTimeMillis() - 1_800_000L, groupId = "group_pandilla"),
+        Notification(notificationId = "notif_003", userId = "user_alex", type = NotificationType.REACTION_RECEIVED, title = "Sara reaccionó a tu prueba",   body = "Sara L. reaccionó con 🔥 a tu prueba.",         relatedId = "proof_001",  createdAt = System.currentTimeMillis() - 900_000L,  readAt = System.currentTimeMillis() - 600_000L, groupId = "group_pandilla"),
     )
 }

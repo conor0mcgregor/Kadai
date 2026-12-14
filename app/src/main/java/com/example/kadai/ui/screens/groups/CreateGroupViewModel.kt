@@ -7,8 +7,10 @@ import com.example.kadai.domain.model.GroupStatus
 import com.example.kadai.domain.model.MemberRole
 import com.example.kadai.domain.model.Membership
 import com.example.kadai.domain.model.MembershipStatus
-import com.example.kadai.domain.usecase.uniqueInviteCode
+import com.example.kadai.domain.usecase.allocateInviteCode
 import com.example.kadai.ui.base.KadaiViewModel
+import com.example.kadai.ui.base.userMessage
+import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -58,8 +60,10 @@ class CreateGroupViewModel(application: Application) : KadaiViewModel(applicatio
         _state.update { it.copy(isSubmitting = true, submitError = null) }
         viewModelScope.launch {
             runCatching {
-                val existingCodes = groupRepository.getAllGroups().map { it.inviteCode }
-                val groupId = "group_${System.currentTimeMillis()}"
+                val inviteCode = allocateInviteCode(name) { code ->
+                    groupRepository.isInviteCodeAvailable(code)
+                }
+                val groupId = "group_${UUID.randomUUID().toString().replace("-", "").take(16)}"
                 val group = Group(
                     groupId = groupId,
                     name = name,
@@ -68,7 +72,7 @@ class CreateGroupViewModel(application: Application) : KadaiViewModel(applicatio
                     adminId = currentUserId,
                     createdAt = System.currentTimeMillis(),
                     status = GroupStatus.ACTIVE,
-                    inviteCode = uniqueInviteCode(name, existingCodes)
+                    inviteCode = inviteCode
                 )
                 groupRepository.createGroup(
                     group = group,
@@ -87,7 +91,7 @@ class CreateGroupViewModel(application: Application) : KadaiViewModel(applicatio
                 _state.update {
                     it.copy(
                         isSubmitting = false,
-                        submitError = error.message ?: "No se pudo crear el grupo."
+                        submitError = error.userMessage("No se pudo crear el grupo.")
                     )
                 }
             }
