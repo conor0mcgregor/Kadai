@@ -202,7 +202,7 @@ private fun ProfileStats(state: ProfileUiState) {
         StatTile(state.completedChallenges.toString(), "Retos", TextPrimary, Modifier.weight(1f))
         StatTile(
             state.completionRate?.let { "$it %" } ?: "—",
-            "Completados",
+            "Hechos",
             Success,
             Modifier.weight(1f)
         )

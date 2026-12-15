@@ -1,51 +1,65 @@
 package com.example.kadai.domain.usecase
 
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.random.Random
 
 class GroupInviteCodesTest {
 
     @Test
-    fun `normalizes separators case and accents`() {
-        assertEquals("PANDILLA", normalizeInviteCode(" pand-illa "))
-        assertEquals("MUSICOS", normalizeInviteCode("Músicos"))
+    fun `normalize removes separators but keeps the case`() {
+        assertEquals("Ab3dEf9hJk", normalizeInviteCode(" Ab3d-Ef9h Jk "))
+        assertEquals("PANDIL", normalizeInviteCode("PANDIL"))
     }
 
     @Test
-    fun `generates a short readable code from the name`() {
-        assertEquals("PANDIL", generateInviteCode("Pandilla"))
-        assertEquals("MUSICO", generateInviteCode("Músicos"))
-    }
-
-    @Test
-    fun `blank names fall back to a generic code`() {
-        assertEquals("KADAI", generateInviteCode("   "))
-    }
-
-    @Test
-    fun `avoids collisions with existing codes`() {
-        assertEquals("LOSDEL2", uniqueInviteCode("Los del bar", listOf("LOSDEL")))
-        assertEquals("LOSDEL", uniqueInviteCode("Los del bar", listOf("OTRO")))
-    }
-
-    @Test
-    fun `allocate returns the base code when it is free`() = kotlinx.coroutines.runBlocking {
-        assertEquals("PANDIL", allocateInviteCode("Pandilla") { true })
-    }
-
-    @Test
-    fun `allocate adds a numeric suffix when the base is taken`() = kotlinx.coroutines.runBlocking {
-        val taken = setOf("PANDIL", "PANDIL2")
-        assertEquals("PANDIL3", allocateInviteCode("Pandilla") { it !in taken })
-    }
-
-    @Test
-    fun `allocate falls back to a random code without ambiguous characters`() =
-        kotlinx.coroutines.runBlocking {
-            val code = allocateInviteCode("Pandilla", kotlin.random.Random(42)) { candidate ->
-                !candidate.startsWith("PANDIL")
-            }
-            assertEquals(6, code.length)
-            org.junit.Assert.assertTrue(code.none { it in "01IO" })
+    fun `generated codes mix uppercase lowercase and digits`() {
+        val random = Random(7)
+        repeat(200) {
+            val code = generateInviteCode(random)
+            assertEquals(INVITE_CODE_LENGTH, code.length)
+            assertTrue(code.any { it.isUpperCase() })
+            assertTrue(code.any { it.isLowerCase() })
+            assertTrue(code.any { it.isDigit() })
+            assertTrue(isStrongInviteCode(code))
         }
+    }
+
+    @Test
+    fun `generated codes avoid ambiguous characters`() {
+        val random = Random(42)
+        repeat(200) {
+            assertTrue(generateInviteCode(random).none { it in "0Oo1Il" })
+        }
+    }
+
+    @Test
+    fun `codes do not depend on the group name and rarely repeat`() {
+        val codes = (1..500).map { generateInviteCode() }.toSet()
+        assertEquals(500, codes.size)
+    }
+
+    @Test
+    fun `legacy codes derived from the name are not strong`() {
+        assertFalse(isStrongInviteCode("PANDIL"))
+        assertFalse(isStrongInviteCode("abcdefghjk"))
+    }
+
+    @Test
+    fun `allocate retries until it finds a free code`() = runBlocking {
+        val random = Random(3)
+        val first = generateInviteCode(Random(3))
+        val code = allocateInviteCode(random) { it != first }
+        assertNotEquals(first, code)
+        assertTrue(isStrongInviteCode(code))
+    }
+
+    @Test(expected = IllegalStateException::class)
+    fun `allocate gives up when every attempt collides`() {
+        runBlocking { allocateInviteCode(Random(1)) { false } }
+    }
 }

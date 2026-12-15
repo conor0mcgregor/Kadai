@@ -6,6 +6,7 @@ import com.example.kadai.domain.model.MemberRole
 import com.example.kadai.domain.model.Membership
 import com.example.kadai.domain.model.MembershipStatus
 import com.example.kadai.domain.repository.GroupRepository
+import com.example.kadai.domain.usecase.inviteCodeLookupCandidates
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore

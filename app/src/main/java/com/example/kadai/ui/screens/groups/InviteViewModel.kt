@@ -2,6 +2,7 @@ package com.example.kadai.ui.screens.groups
 
 import android.app.Application
 import androidx.lifecycle.viewModelScope
+import com.example.kadai.domain.usecase.allocateInviteCode
 import com.example.kadai.ui.base.KadaiViewModel
 import com.example.kadai.ui.base.userMessage
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +29,39 @@ class InviteViewModel(
         load()
     }
 
+    /**
+     * Sustituye el código por uno nuevo; el anterior deja de servir para unirse.
+     * Solo el administrador ve la opción (y las reglas de Firestore lo exigen).
+     */
+    fun regenerateCode() {
+        val current = _state.value
+        if (!current.isAdmin || current.isRegenerating) return
+        _state.update { it.copy(isRegenerating = true, notice = null) }
+        viewModelScope.launch {
+            runCatching {
+                val group = groupRepository.getGroup(groupId) ?: error("El grupo ya no está disponible.")
+                val newCode = allocateInviteCode { code -> groupRepository.isInviteCodeAvailable(code) }
+                groupRepository.updateGroup(group.copy(inviteCode = newCode))
+                newCode
+            }.onSuccess { code ->
+                _state.update {
+                    it.copy(
+                        isRegenerating = false,
+                        inviteCode = code,
+                        notice = "Código nuevo generado. El anterior ya no sirve."
+                    )
+                }
+            }.onFailure { error ->
+                _state.update {
+                    it.copy(
+                        isRegenerating = false,
+                        notice = error.userMessage("No se pudo generar un código nuevo.")
+                    )
+                }
+            }
+        }
+    }
+
     private fun load() {
         viewModelScope.launch {
             runCatching {
@@ -38,7 +72,8 @@ class InviteViewModel(
                     groupId = group.groupId,
                     groupName = group.name,
                     photoUrl = group.photoUrl,
-                    inviteCode = group.inviteCode
+                    inviteCode = group.inviteCode,
+                    isAdmin = group.adminId == currentUserId
                 )
             }.onSuccess { _state.value = it }
                 .onFailure { error ->

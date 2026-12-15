@@ -52,6 +52,7 @@ import com.example.kadai.ui.theme.BorderStrong
 import com.example.kadai.ui.theme.PurplePrimary
 import com.example.kadai.ui.theme.PurpleSoft
 import com.example.kadai.ui.theme.Surface
+import com.example.kadai.ui.theme.SurfaceElevated
 import com.example.kadai.ui.theme.TextGhost
 import com.example.kadai.ui.theme.TextInvisible
 import com.example.kadai.ui.theme.TextMuted
@@ -264,7 +265,7 @@ fun MetaChip(
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(20.dp))
-            .background(Color(0xFF1E1E28))
+            .background(SurfaceElevated)
             .border(1.dp, Border, RoundedCornerShape(20.dp))
             .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,

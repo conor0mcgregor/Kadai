@@ -1,68 +1,80 @@
 package com.example.kadai.domain.usecase
 
-import java.text.Normalizer
-import java.util.Locale
+import java.security.SecureRandom
+import kotlin.random.Random
+import kotlin.random.asKotlinRandom
 
-private const val CODE_LENGTH = 6
+/** Longitud de los códigos de invitación nuevos. */
+const val INVITE_CODE_LENGTH = 10
+
+private const val UPPERCASE = "ABCDEFGHJKLMNPQRSTUVWXYZ"
+private const val LOWERCASE = "abcdefghijkmnpqrstuvwxyz"
+private const val DIGITS = "23456789"
 
 /**
- * Normaliza un código de invitación introducido por el usuario.
- * Elimina espacios, acentos y caracteres no alfanuméricos, y lo pasa a mayúsculas.
+ * Alfabeto de los códigos: mayúsculas, minúsculas y números sin los caracteres que se
+ * confunden al leerlos o dictarlos (0/O/o, 1/I/l). 56 símbolos y 10 posiciones dan unas
+ * 3·10^17 combinaciones (~58 bits), por lo que el código no se puede adivinar ni deducir
+ * del nombre del grupo como ocurría antes.
+ */
+const val INVITE_CODE_ALPHABET = UPPERCASE + LOWERCASE + DIGITS
+
+private const val MAX_ALLOCATION_ATTEMPTS = 20
+
+private val secureRandom: Random by lazy { SecureRandom().asKotlinRandom() }
+
+/**
+ * Normaliza un código introducido por el usuario: quita espacios, guiones y cualquier
+ * carácter fuera del alfabeto ASCII. **Respeta mayúsculas y minúsculas**, porque forman
+ * parte del código.
  */
 fun normalizeInviteCode(raw: String): String =
-    Normalizer.normalize(raw, Normalizer.Form.NFD)
-        .replace(Regex("\\p{Mn}+"), "")
-        .uppercase(Locale.ROOT)
-        .filter { it.isLetterOrDigit() }
+    raw.filter { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' }
 
 /**
- * Genera un código legible a partir del nombre del grupo. El código se guarda en el
- * grupo al crearlo y no cambia aunque se renombre.
+ * Genera un código aleatorio con al menos una mayúscula, una minúscula y un número.
+ * Usa [SecureRandom] por defecto: el código es la única llave para entrar en el grupo.
  */
-fun generateInviteCode(name: String): String {
-    val base = normalizeInviteCode(name).take(CODE_LENGTH)
-    return base.ifBlank { "KADAI" }
-}
-
-/**
- * Garantiza que el código generado no colisione con los códigos ya existentes.
- * Añade un sufijo numérico incremental cuando es necesario.
- */
-fun uniqueInviteCode(name: String, existingCodes: Collection<String>): String {
-    val base = generateInviteCode(name)
-    val used = existingCodes.map(::normalizeInviteCode).toSet()
-    if (base !in used) return base
-
-    var suffix = 2
+fun generateInviteCode(random: Random = secureRandom): String {
     while (true) {
-        val candidate = (base.take(CODE_LENGTH) + suffix)
-        if (candidate !in used) return candidate
-        suffix++
+        val code = (1..INVITE_CODE_LENGTH)
+            .map { INVITE_CODE_ALPHABET[random.nextInt(INVITE_CODE_ALPHABET.length)] }
+            .joinToString("")
+        if (isStrongInviteCode(code)) return code
     }
 }
 
-private const val MAX_ALLOCATION_ATTEMPTS = 50
-private const val RANDOM_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+/** `true` si [code] tiene el formato de los códigos nuevos. */
+fun isStrongInviteCode(code: String): Boolean =
+    code.length == INVITE_CODE_LENGTH &&
+        code.all { it in INVITE_CODE_ALPHABET } &&
+        code.any { it in UPPERCASE } &&
+        code.any { it in LOWERCASE } &&
+        code.any { it in DIGITS }
 
 /**
- * Busca el primer código libre partiendo del nombre (`PANDIL`, `PANDIL2`, …). Si se
- * agotan los intentos, usa un código aleatorio sin caracteres ambiguos (0/O, 1/I).
+ * Reserva un código libre. Una colisión es prácticamente imposible, pero se comprueba
+ * con [isAvailable] y se reintenta antes de rendirse.
  */
 suspend fun allocateInviteCode(
-    name: String,
-    random: kotlin.random.Random = kotlin.random.Random.Default,
+    random: Random = secureRandom,
     isAvailable: suspend (String) -> Boolean
 ): String {
-    val base = generateInviteCode(name)
-    if (isAvailable(base)) return base
-    for (suffix in 2..MAX_ALLOCATION_ATTEMPTS) {
-        val candidate = base.take(CODE_LENGTH) + suffix
+    repeat(MAX_ALLOCATION_ATTEMPTS) {
+        val candidate = generateInviteCode(random)
         if (isAvailable(candidate)) return candidate
     }
-    while (true) {
-        val candidate = (1..CODE_LENGTH)
-            .map { RANDOM_ALPHABET[random.nextInt(RANDOM_ALPHABET.length)] }
-            .joinToString("")
-        if (isAvailable(candidate)) return candidate
-    }
+    error("No se pudo generar un código de invitación. Inténtalo de nuevo.")
+}
+
+/**
+ * Códigos que hay que buscar para lo que escribe el usuario: el código exacto y, por
+ * compatibilidad con los grupos antiguos (códigos en mayúsculas sacados del nombre), su
+ * versión en mayúsculas. Un código nuevo siempre tiene minúsculas, así que la segunda
+ * búsqueda nunca puede coincidir con uno de ellos.
+ */
+fun inviteCodeLookupCandidates(raw: String): List<String> {
+    val code = normalizeInviteCode(raw)
+    if (code.isEmpty()) return emptyList()
+    return listOf(code, code.uppercase()).distinct()
 }

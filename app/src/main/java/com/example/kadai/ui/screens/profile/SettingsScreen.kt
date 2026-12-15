@@ -1,8 +1,15 @@
 package com.example.kadai.ui.screens.profile
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,11 +19,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -27,21 +41,27 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.kadai.BuildConfig
+import com.example.kadai.domain.model.ThemeMode
 import com.example.kadai.ui.components.KadaiCard
 import com.example.kadai.ui.components.KadaiPrimaryButton
 import com.example.kadai.ui.components.KadaiSecondaryButton
 import com.example.kadai.ui.components.KadaiTopBar
 import com.example.kadai.ui.theme.Background
+import com.example.kadai.ui.theme.Border
 import com.example.kadai.ui.theme.ErrorColor
 import com.example.kadai.ui.theme.KadaiTheme
 import com.example.kadai.ui.theme.PurpleSoft
 import com.example.kadai.ui.theme.Surface
+import com.example.kadai.ui.theme.SurfaceElevated
 import com.example.kadai.ui.theme.TextDisabled
 import com.example.kadai.ui.theme.TextPrimary
 import com.example.kadai.ui.theme.TextSecondary
@@ -57,6 +77,7 @@ fun SettingsRoute(
     SettingsScreen(
         state = state,
         onBack = onBack,
+        onThemeModeChange = viewModel::setThemeMode,
         onSignOut = viewModel::signOut,
         onDeleteClick = viewModel::askDelete,
         onDeleteConfirm = viewModel::confirmDelete,
@@ -64,16 +85,18 @@ fun SettingsRoute(
     )
 }
 
-/** Ajustes de la cuenta y privacidad (P-25). */
+/** Ajustes de la cuenta, apariencia y privacidad (P-25). */
 @Composable
 fun SettingsScreen(
     state: SettingsUiState,
     onBack: () -> Unit,
+    onThemeModeChange: (ThemeMode) -> Unit,
     onSignOut: () -> Unit,
     onDeleteClick: () -> Unit,
     onDeleteConfirm: () -> Unit,
     onDeleteDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -90,6 +113,22 @@ fun SettingsScreen(
         ) {
             SettingsSection(Icons.Outlined.Person, "Cuenta") {
                 SettingsText(if (state.email.isBlank()) "Sesión iniciada" else "Sesión iniciada como ${state.email}")
+            }
+            SettingsSection(Icons.Outlined.Palette, "Apariencia") {
+                SettingsText("Elige el tema de la app. \"Sistema\" sigue el modo claro u oscuro del móvil.")
+                Spacer(modifier = Modifier.height(8.dp))
+                ThemeModeSelector(selected = state.themeMode, onSelect = onThemeModeChange)
+            }
+            SettingsSection(Icons.Outlined.Notifications, "Notificaciones") {
+                SettingsText("• Retos diarios: nuevo reto, aviso 2 horas antes del cierre y tus resultados.")
+                SettingsText("• Actividad de tus grupos: pruebas de tus amigos y nuevos miembros.")
+                SettingsText("• Reacciones y votos a tus pruebas.")
+                TextButton(
+                    onClick = { context.startActivity(notificationSettingsIntent(context)) },
+                    contentPadding = PaddingValues(0.dp)
+                ) {
+                    Text("Elegir qué avisos recibir", color = PurpleSoft)
+                }
             }
             SettingsSection(Icons.Outlined.Lock, "Privacidad") {
                 SettingsText("• Tus pruebas solo las ven los miembros de los grupos en los que estás.")
@@ -152,6 +191,51 @@ private fun SettingsSection(
     }
 }
 
+/** Ajustes de notificaciones de la app, donde se silencia cada canal por separado. */
+private fun notificationSettingsIntent(context: Context): Intent =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+    } else {
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+    }
+
+@Composable
+private fun ThemeModeSelector(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(
+            Triple(ThemeMode.SYSTEM, "Sistema", Icons.Outlined.PhoneAndroid),
+            Triple(ThemeMode.LIGHT, "Claro", Icons.Outlined.LightMode),
+            Triple(ThemeMode.DARK, "Oscuro", Icons.Outlined.DarkMode)
+        ).forEach { (mode, label, icon) ->
+            val isSelected = mode == selected
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(if (isSelected) PurpleSoft.copy(alpha = 0.14f) else SurfaceElevated)
+                    .border(1.dp, if (isSelected) PurpleSoft else Border, RoundedCornerShape(14.dp))
+                    .selectable(selected = isSelected, role = Role.RadioButton) { onSelect(mode) }
+                    .padding(vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = if (isSelected) PurpleSoft else TextDisabled,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (isSelected) PurpleSoft else TextDisabled
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun SettingsText(text: String) {
     Text(
@@ -165,10 +249,27 @@ private fun SettingsText(text: String) {
 @Preview(showBackground = true, backgroundColor = 0xFF0F0F12)
 @Composable
 private fun SettingsPreview() {
-    KadaiTheme {
+    KadaiTheme(darkTheme = true) {
         SettingsScreen(
-            state = SettingsUiState(email = "alex@kadai.app"),
+            state = SettingsUiState(email = "alex@kadai.app", themeMode = ThemeMode.DARK),
             onBack = {},
+            onThemeModeChange = {},
+            onSignOut = {},
+            onDeleteClick = {},
+            onDeleteConfirm = {},
+            onDeleteDismiss = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFFF6F5FA)
+@Composable
+private fun SettingsLightPreview() {
+    KadaiTheme(darkTheme = false) {
+        SettingsScreen(
+            state = SettingsUiState(email = "alex@kadai.app", themeMode = ThemeMode.LIGHT),
+            onBack = {},
+            onThemeModeChange = {},
             onSignOut = {},
             onDeleteClick = {},
             onDeleteConfirm = {},

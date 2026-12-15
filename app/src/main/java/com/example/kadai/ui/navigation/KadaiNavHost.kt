@@ -31,7 +31,6 @@ import com.example.kadai.ui.screens.home.HomeRoute
 import com.example.kadai.ui.screens.login.ForgotPasswordRoute
 import com.example.kadai.ui.screens.login.LoginRoute
 import com.example.kadai.ui.screens.login.RegisterRoute
-import com.example.kadai.ui.screens.notifications.NotificationTarget
 import com.example.kadai.ui.screens.notifications.NotificationsRoute
 import com.example.kadai.ui.screens.profile.EditProfileRoute
 import com.example.kadai.ui.screens.profile.FavoritesRoute
@@ -340,15 +339,7 @@ fun KadaiNavHost(
 
         composable(Routes.NOTIFICATIONS) {
             NotificationsRoute(
-                onOpen = { target ->
-                    val route = when (target) {
-                        is NotificationTarget.Challenge -> Routes.challengeDetail(target.dailyChallengeId)
-                        is NotificationTarget.Proof -> Routes.proofDetail(target.proofId, target.groupId)
-                        is NotificationTarget.Ranking -> Routes.ranking(target.groupId)
-                        is NotificationTarget.Group -> Routes.groupDetail(target.groupId)
-                    }
-                    navController.navigate(route)
-                }
+                onOpen = { target -> navController.navigate(target.route()) }
             )
         }
 

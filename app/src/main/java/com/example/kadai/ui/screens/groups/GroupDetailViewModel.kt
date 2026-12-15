@@ -101,7 +101,7 @@ class GroupDetailViewModel(
                         description = description.trim(),
                         photoUrl = photoUrl,
                         inviteCode = group.inviteCode.ifBlank {
-                            allocateInviteCode(trimmedName) { code ->
+                            allocateInviteCode { code ->
                                 groupRepository.isInviteCodeAvailable(code)
                             }
                         }

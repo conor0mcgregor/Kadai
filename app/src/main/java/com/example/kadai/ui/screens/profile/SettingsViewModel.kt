@@ -2,6 +2,7 @@ package com.example.kadai.ui.screens.profile
 
 import android.app.Application
 import androidx.lifecycle.viewModelScope
+import com.example.kadai.domain.model.ThemeMode
 import com.example.kadai.ui.base.KadaiViewModel
 import com.example.kadai.ui.screens.login.toAuthMessage
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,15 +16,17 @@ data class SettingsUiState(
     val showDeleteDialog: Boolean = false,
     val error: String? = null,
     /** La sesión se ha cerrado (por cierre o borrado de cuenta): hay que volver al login. */
-    val signedOut: Boolean = false
+    val signedOut: Boolean = false,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM
 )
 
-/** Ajustes de la cuenta (P-25): cerrar sesión y eliminar cuenta (RF-04). */
+/** Ajustes de la cuenta (P-25): apariencia, cerrar sesión y eliminar cuenta (RF-04). */
 class SettingsViewModel(application: Application) : KadaiViewModel(application) {
 
     private val authRepository = container.authRepository
+    private val preferencesRepository = container.preferencesRepository
 
-    private val _state = MutableStateFlow(SettingsUiState())
+    private val _state = MutableStateFlow(SettingsUiState(themeMode = preferencesRepository.themeMode.value))
     val state = _state.asStateFlow()
 
     init {
@@ -31,7 +34,12 @@ class SettingsViewModel(application: Application) : KadaiViewModel(application) 
             val email = runCatching { container.userRepository.getUser(currentUserId)?.email }.getOrNull()
             _state.update { it.copy(email = email.orEmpty()) }
         }
+        viewModelScope.launch {
+            preferencesRepository.themeMode.collect { mode -> _state.update { it.copy(themeMode = mode) } }
+        }
     }
+
+    fun setThemeMode(mode: ThemeMode) = preferencesRepository.setThemeMode(mode)
 
     fun signOut() = runAccountAction { authRepository.signOut() }
 

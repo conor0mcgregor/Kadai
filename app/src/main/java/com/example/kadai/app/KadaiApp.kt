@@ -32,21 +32,36 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.kadai.ui.components.KadaiBottomNav
 import com.example.kadai.ui.navigation.KadaiNavHost
+import com.example.kadai.ui.navigation.PRE_LOGIN_ROUTES
 import com.example.kadai.ui.navigation.Routes
+import com.example.kadai.ui.navigation.route
+import com.example.kadai.ui.screens.notifications.NotificationTarget
 import com.example.kadai.ui.theme.Background
 
 /**
  * Contenedor principal de la aplicación.
  * Centraliza la estructura general con Scaffold, NavHost y la barra inferior compartida.
+ *
+ * [pendingTarget] es el destino de una notificación push que se acaba de tocar: se abre
+ * en cuanto hay sesión (si la app arrancaba, después del splash o del login).
  */
 @Composable
 fun KadaiApp(
     navController: NavHostController = rememberNavController(),
-    shellViewModel: KadaiShellViewModel = viewModel()
+    shellViewModel: KadaiShellViewModel = viewModel(),
+    pendingTarget: NotificationTarget? = null,
+    onTargetHandled: () -> Unit = {}
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
     val unreadCount by shellViewModel.unreadCount.collectAsStateWithLifecycle()
+
+    LaunchedEffect(pendingTarget, currentRoute) {
+        if (pendingTarget != null && currentRoute != null && currentRoute !in PRE_LOGIN_ROUTES) {
+            navController.navigate(pendingTarget.route()) { launchSingleTop = true }
+            onTargetHandled()
+        }
+    }
 
     // Los detalles de grupo conservan la pestaña para que Inicio siga siempre a mano.
     val tabByRoute = mapOf(

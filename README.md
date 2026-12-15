@@ -2,7 +2,7 @@
 
 Aplicación Android nativa para organizar **retos diarios entre grupos privados de amigos**. Cada día se publica un reto global a una hora aleatoria; los miembros suben una foto o un vídeo como prueba, el grupo vota si la prueba es válida y se calcula una puntuación que alimenta un **ranking acumulativo por grupo**.
 
-Proyecto final de *Programación de Aplicaciones Móviles Nativas* (PAMN), ULPGC — **Grupo 24** (`v1.0.0`).
+Proyecto final de *Programación de Aplicaciones Móviles Nativas* (PAMN), ULPGC — **Grupo 24** (`v1.1.0`).
 
 ## Autores y organización del equipo
 
@@ -14,11 +14,12 @@ Proyecto final de *Programación de Aplicaciones Móviles Nativas* (PAMN), ULPGC
 ### Reparto inicial, evolución y síntesis de aportaciones individuales
 
 1. **Planificación inicial y trabajo en paralelo**: el proyecto arrancó definiendo la especificación ([`documentacion/proyect_description.md`](documentacion/proyect_description.md)), la arquitectura hexagonal por capas (`app/`, `ui/`, `domain/`, `data/`, `di/`), 12 modelos de dominio, interfaces de repositorio y `Fake*Repository` con `MockData` para permitir el desarrollo simultáneo de pantallas sin esperar al backend. El catálogo de tareas y su evolución figuran en [`documentacion/Pantallas_y_Tareas.md`](documentacion/Pantallas_y_Tareas.md) y [`documentacion/Reparto.md`](documentacion/Reparto.md).
-2. **Aportación de Oussama Ezzaim Driouch** *(41 commits en el historial entre `Oussama Ezzaim Driouch` y `oussama`)*:
+2. **Aportación de Oussama Ezzaim Driouch** *(53 commits en el historial entre `Oussama Ezzaim Driouch` y `oussama`)*:
    - Diseño inicial del tema oscuro KADAI, boceto de pantallas (`LoginScreen`, `HomeScreen`), arquitectura hexagonal, puertos de dominio, repositorios falsos y navegación centralizada (`Routes`, `KadaiNavHost`, `KadaiBottomNav`).
    - Implementación completa de los módulos de **Autenticación** (`P-01`…`P-04` con Credential Manager / Google Sign-In), **Inicio y reto diario** (`P-05`…`P-09`, `P-16`, `P-23`) y **Grupos y ranking** (`P-10`…`P-15`).
    - Integración de la rama social sobre `development`, adaptación de los adaptadores reales de Firebase (`data/firebase/*`), desarrollo del backend en Python (`functions/main.py`, `functions/kadai_rules.py`, `functions/catalog.py`) y redacción de las reglas de seguridad (`firestore.rules`, `storage.rules`).
    - Rediseño visual final (`ChallengeCard` con cuenta atrás animada, `SwipeToVote`, `KadaiMotion`, `UserAvatar`, `ChallengeDetailScreen` unificada), manejo centralizado de errores (`userMessage`), *insets*, localización parcial (`strings.xml`), tests unitarios, Compose UI Tests, tests en el emulador de Firestore, recorrido E2E y documentación técnica.
+   - Versión 1.1: captura de pruebas solo con la cámara de la app (CameraX) con revisión y recorte de foto y vídeo (Media3 Transformer), notificaciones push por categorías con apertura directa de la pantalla, códigos de invitación aleatorios y regenerables, y tema claro/oscuro seleccionable.
 3. **Aportación de Nahome Arere** *(11 commits en la rama `Nahom/P-17-profil`)*:
    - Implementación de las pantallas y flujos del módulo de **Perfil y funcionalidades sociales** (`P-17`…`P-25`): perfil (`ProfileScreen`), edición de perfil (`EditProfileScreen`), galería propia (`MyGalleryScreen`), galería de otro usuario (`UserGalleryScreen`), favoritos (`FavoritesScreen`), notificaciones (`NotificationsScreen`), administración del catálogo de retos (`ChallengeCatalogScreen`) y configuración (`SettingsScreen`).
    - Controles iniciales de votación y reacciones (`C-09`: `VoteButtons` / `ReactionBar` / `ProofSocialControls`) y conexión de sus rutas en `Routes`, `KadaiNavHost` y `KadaiApp`.
@@ -33,14 +34,15 @@ Proyecto final de *Programación de Aplicaciones Móviles Nativas* (PAMN), ULPGC
 ## Funcionalidades
 
 - **Cuenta**: registro, inicio de sesión con correo o Google, recuperación de contraseña, cierre de sesión y borrado de cuenta con todos sus datos.
-- **Grupos privados**: crear con foto, unirse con un código de invitación, compartir el código, gestionar miembros (expulsar), abandonar y eliminar.
+- **Grupos privados**: crear con foto, unirse con un código de invitación aleatorio de 10 caracteres (mayúsculas, minúsculas y números; el admin puede regenerarlo), compartir el código, gestionar miembros (expulsar), abandonar y eliminar.
 - **Reto diario**: publicación automática a una hora aleatoria entre las 08:00 y las 17:00 (hora de Madrid), con cuenta atrás hasta el cierre.
-- **Pruebas**: foto (≤ 10 MB) o vídeo (≤ 50 MB y 30 s) desde la galería; se pueden sustituir mientras el reto está abierto; reproductor de vídeo integrado (Media3 ExoPlayer).
+- **Pruebas**: foto (≤ 10 MB) o vídeo (≤ 50 MB y 30 s) **capturados con la cámara de la app** (no desde la galería); antes de enviar se revisan y se recortan; se pueden sustituir mientras el reto está abierto; reproductor de vídeo integrado (Media3 ExoPlayer). Las fotos de perfil y de grupo sí se eligen de la galería.
 - **Votación**: gesto deslizante deliberado (`SwipeToVote`, con acciones de accesibilidad para TalkBack); un voto por usuario y prueba en cada grupo; nadie puede votar su propia prueba; una prueba es válida con al menos un 50 % de votos positivos (sin votos, válida).
 - **Puntuación**: 100 por completar + 10 × (N − posición) + rapidez (100 − minutos desde la publicación), calculada al cerrar el reto.
 - **Ranking e historial** por grupo, con puntos acumulados y retos pasados.
 - **Social**: reacciones con emojis (`ReactionBar`), favoritos, galería propia y de otros miembros, rachas.
-- **Notificaciones** dentro de la app y push (nuevo reto, votos, reacciones, nuevas pruebas, resultados).
+- **Notificaciones** dentro de la app y push en tres canales de Android (*Retos diarios*, *Actividad de tus grupos*, *Reacciones y votos*): nuevo reto, recordatorio 2 h antes del cierre, resultados personales, nuevas pruebas, nuevos miembros, votos y reacciones. Al tocar una se abre la pantalla correspondiente.
+- **Apariencia**: tema claro, oscuro o el del sistema (Ajustes → Apariencia).
 - **Administración**: catálogo de retos con propuestas de los usuarios (aprobar/rechazar) y publicación manual para la demo.
 
 ## Capturas
@@ -53,6 +55,10 @@ Proyecto final de *Programación de Aplicaciones Móviles Nativas* (PAMN), ULPGC
 |---|---|---|---|
 | ![Grupo](documentacion/capturas/03_grupo.png) | ![Pruebas](documentacion/capturas/04_pruebas_grupo.png) | ![Ranking](documentacion/capturas/05_ranking.png) | ![Perfil](documentacion/capturas/06_perfil.png) |
 
+| Cámara de la app | Revisión y recorte | Invitación (tema claro) | Ajustes (tema oscuro) |
+|---|---|---|---|
+| ![Cámara](documentacion/capturas/08_camara.png) | ![Revisión](documentacion/capturas/09_revision_recorte.png) | ![Invitación](documentacion/capturas/10_invitacion.png) | ![Ajustes](documentacion/capturas/11_ajustes.png) |
+
 *(Capturas tomadas en el emulador `Medium_Phone_API_36.1` con la compilación de demostración `-Pkadai.demo=true`.)*
 
 ## Tecnologías
@@ -64,7 +70,8 @@ Proyecto final de *Programación de Aplicaciones Móviles Nativas* (PAMN), ULPGC
 | SDK | `minSdk` 24 · `targetSdk` / `compileSdk` 36 | — |
 | UI | Jetpack Compose (BOM 2024.09.00), Material 3, Navigation Compose | 2.8.3 |
 | Estado | ViewModel + `StateFlow`, Lifecycle | 2.9.4 |
-| Multimedia | Coil (+ `coil-video`), Media3 ExoPlayer | 2.7.0 · 1.11.1 |
+| Multimedia | Coil (+ `coil-video`), Media3 ExoPlayer y Transformer | 2.7.0 · 1.11.1 |
+| Cámara | CameraX (core, camera2, lifecycle, video, view) | 1.6.2 |
 | Backend | Firebase BoM: Auth, Firestore, Storage, Messaging, Functions | 35.2.0 |
 | Login con Google | Credential Manager + Google ID | 1.6.0 · 1.2.1 |
 | Funciones | Python 3.14, `firebase_functions`, región `europe-west1` | 0.5 |
@@ -130,12 +137,16 @@ functions\venv\Scripts\python.exe -m pytest functions\tests -q
 firebase emulators:exec --only firestore --project demo-kadai-rules "functions\venv\Scripts\python.exe -m pytest functions/tests/test_security_rules.py -q"
 ```
 
-Resultados verificados en la versión de entrega (`v1.0.0`):
+Resultados verificados en la versión de entrega (`v1.1.0`, 15 de diciembre de 2026):
 - **43 tests unitarios** (`testDebugUnitTest`): todos pasan.
-- **6 tests de interfaz Compose** (`connectedDebugAndroidTest` en emulador API 36): todos pasan.
-- **20 tests de backend** (10 reglas de negocio + 10 reglas de seguridad Firestore en emulador): todos pasan.
+- **5 tests de interfaz Compose** (+1 de plantilla; `connectedDebugAndroidTest` en emulador API 36): todos pasan.
+- **23 tests de backend** (13 reglas de negocio + 10 reglas de seguridad Firestore en emulador): todos pasan.
 
 Inventario completo de pruebas y recorrido manual de extremo a extremo: [`documentacion/PRUEBAS.md`](documentacion/PRUEBAS.md).
+
+## Versión entregada
+
+La versión entregada es la etiqueta **`v1.1.0`** sobre la rama `master` (`versionName` 1.1, `versionCode` 2). La versión anterior, `v1.0.0`, se conserva como referencia.
 
 ## Servicios, recursos y licencias
 
@@ -149,6 +160,8 @@ Inventario completo de pruebas y recorrido manual de extremo a extremo: [`docume
 |---|---|
 | [`documentacion/proyect_description.md`](documentacion/proyect_description.md) | Requisitos, reglas de negocio y modelo conceptual |
 | [`documentacion/DEFENSA.md`](documentacion/DEFENSA.md) | Guía técnica para la defensa: arquitectura, datos, backend, decisiones, demo y preguntas |
+| [`documentacion/arquitectura_kadai.html`](documentacion/arquitectura_kadai.html) | Diagrama interactivo de la arquitectura, el ciclo del reto y las notificaciones |
+| [`documentacion/memoria/memoria_kadai.html`](documentacion/memoria/memoria_kadai.html) | Fuente de la memoria entregada en PDF |
 | [`documentacion/PRUEBAS.md`](documentacion/PRUEBAS.md) | Plan y resultados de pruebas |
 | [`documentacion/Pantallas_y_Tareas.md`](documentacion/Pantallas_y_Tareas.md) | Catálogo de tareas del proyecto |
 | [`documentacion/Reparto.md`](documentacion/Reparto.md) | Reparto y estado de las tareas |

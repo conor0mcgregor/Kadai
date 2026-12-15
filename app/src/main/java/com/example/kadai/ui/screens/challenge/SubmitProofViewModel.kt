@@ -1,6 +1,7 @@
 package com.example.kadai.ui.screens.challenge
 
 import android.app.Application
+import android.graphics.Bitmap
 import androidx.lifecycle.viewModelScope
 import com.example.kadai.domain.model.DailyChallengeStatus
 import com.example.kadai.domain.model.MediaType
@@ -9,6 +10,9 @@ import com.example.kadai.domain.usecase.proofMediaError
 import com.example.kadai.ui.base.KadaiViewModel
 import com.example.kadai.ui.base.userMessage
 import com.example.kadai.ui.components.PickedMedia
+import com.example.kadai.ui.media.CropRect
+import com.example.kadai.ui.media.ProofMediaEditor
+import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
@@ -21,11 +25,17 @@ class SubmitProofViewModel(application: Application) : KadaiViewModel(applicatio
     private val proofRepository = container.proofRepository
     private val groupRepository = container.groupRepository
 
+    private val editor = ProofMediaEditor(application)
+
     private val _state = MutableStateFlow(SubmitProofUiState())
     val state = _state.asStateFlow()
 
+    /** Prueba ya enviada que se está sustituyendo; su archivo nunca se borra desde aquí. */
+    private var existingLocation: String? = null
+
     init {
         load()
+        viewModelScope.launch { editor.pruneOldCaptures() }
     }
 
     fun retry() {
@@ -33,33 +43,120 @@ class SubmitProofViewModel(application: Application) : KadaiViewModel(applicatio
         load()
     }
 
-    fun onMediaTypeChange(type: MediaType) {
-        if (_state.value.isSubmitting) return
-        _state.update { current ->
-            if (current.mediaType == type) current
-            else current.copy(
-                mediaType = type,
-                pickedLocation = null,
-                pickedName = null,
-                validationError = null
+    // ---- Captura con la cámara de la app (no se admiten archivos de la galería) ----
+
+    fun openCamera(type: MediaType) {
+        val current = _state.value
+        if (current.isSubmitting || !current.isOpen) return
+        _state.update {
+            it.copy(
+                captureStage = ProofCaptureStage.CAMERA,
+                cameraMediaType = type,
+                validationError = null,
+                reviewError = null
             )
         }
     }
 
-    fun onMediaPicked(media: PickedMedia) {
-        val error = proofMediaError(media.mediaType, media.sizeBytes, media.durationMs)
+    fun onCameraModeChange(type: MediaType) {
+        _state.update { it.copy(cameraMediaType = type) }
+    }
+
+    fun newCaptureFile(type: MediaType): File = editor.newCaptureFile(type)
+
+    fun onCaptured(file: File, type: MediaType) {
         _state.update {
-            if (error != null) it.copy(pickedLocation = null, pickedName = null, validationError = error)
-            else it.copy(
-                pickedLocation = media.location,
-                pickedName = media.displayName,
-                validationError = null,
-                submitError = null
+            it.copy(
+                captureStage = ProofCaptureStage.REVIEW,
+                cameraMediaType = type,
+                reviewLocation = editor.toLocation(file),
+                reviewError = null
             )
+        }
+    }
+
+    /** Descarta lo capturado y vuelve a la cámara. */
+    fun retake() {
+        val current = _state.value
+        if (current.isProcessingCapture) return
+        editor.discard(current.reviewLocation)
+        _state.update {
+            it.copy(captureStage = ProofCaptureStage.CAMERA, reviewLocation = null, reviewError = null)
+        }
+    }
+
+    /** Sale de la cámara o de la revisión sin cambiar la prueba que ya estuviera preparada. */
+    fun closeCapture() {
+        val current = _state.value
+        if (current.isProcessingCapture) return
+        editor.discard(current.reviewLocation)
+        _state.update {
+            it.copy(captureStage = ProofCaptureStage.FORM, reviewLocation = null, reviewError = null)
+        }
+    }
+
+    suspend fun loadPhotoPreview(location: String): Bitmap = editor.loadPreview(location)
+
+    suspend fun loadVideoDuration(location: String): Long? = editor.durationMs(location)
+
+    fun confirmPhoto(crop: CropRect) =
+        finishReview(MediaType.PHOTO) { location -> editor.cropPhoto(location, crop) }
+
+    fun confirmVideo(startMs: Long, endMs: Long, durationMs: Long) =
+        finishReview(MediaType.VIDEO) { location -> editor.trimVideo(location, startMs, endMs, durationMs) }
+
+    private fun finishReview(type: MediaType, process: suspend (String) -> String) {
+        val current = _state.value
+        val captured = current.reviewLocation ?: return
+        if (current.isProcessingCapture) return
+        _state.update { it.copy(isProcessingCapture = true, reviewError = null) }
+
+        viewModelScope.launch {
+            runCatching {
+                val output = process(captured)
+                val media = PickedMedia(
+                    location = output,
+                    mediaType = type,
+                    displayName = output.substringAfterLast('/'),
+                    sizeBytes = editor.sizeOf(output),
+                    durationMs = if (type == MediaType.VIDEO) editor.durationMs(output) else null
+                )
+                val limitError = proofMediaError(media.mediaType, media.sizeBytes, media.durationMs)
+                if (limitError != null) {
+                    if (output != captured) editor.discard(output)
+                    throw IllegalArgumentException(limitError)
+                }
+                media
+            }.onSuccess { media ->
+                if (media.location != captured) editor.discard(captured)
+                val previous = _state.value.pickedLocation
+                if (previous != existingLocation) editor.discard(previous)
+                _state.update {
+                    it.copy(
+                        captureStage = ProofCaptureStage.FORM,
+                        reviewLocation = null,
+                        isProcessingCapture = false,
+                        mediaType = media.mediaType,
+                        pickedLocation = media.location,
+                        pickedName = media.displayName,
+                        validationError = null,
+                        submitError = null
+                    )
+                }
+            }.onFailure { error ->
+                _state.update {
+                    it.copy(
+                        isProcessingCapture = false,
+                        reviewError = error.userMessage("No se pudo preparar la prueba.")
+                    )
+                }
+            }
         }
     }
 
     fun onClearMedia() {
+        val previous = _state.value.pickedLocation
+        if (previous != existingLocation) editor.discard(previous)
         _state.update { it.copy(pickedLocation = null, pickedName = null) }
     }
 
@@ -72,7 +169,7 @@ class SubmitProofViewModel(application: Application) : KadaiViewModel(applicatio
         }
         if (current.pickedLocation == null) {
             _state.update {
-                it.copy(validationError = "Elige una foto o un vídeo antes de enviar tu prueba.")
+                it.copy(validationError = "Haz una foto o graba un vídeo antes de enviar tu prueba.")
             }
             return
         }
@@ -110,6 +207,7 @@ class SubmitProofViewModel(application: Application) : KadaiViewModel(applicatio
                     ?: error("No hay ningún reto activo ahora mismo.")
                 val challenge = challengeRepository.getChallenge(daily.challengeId)
                 val existing = findMyProof()
+                existingLocation = existing?.displayLocation
                 SubmitProofUiState(
                     isLoading = false,
                     dailyChallengeId = daily.dailyChallengeId,

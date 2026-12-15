@@ -11,6 +11,7 @@ import com.example.kadai.data.firebase.FirebaseProofRepository
 import com.example.kadai.data.firebase.FirebasePushRegistration
 import com.example.kadai.data.firebase.FirebaseRankingRepository
 import com.example.kadai.data.firebase.FirebaseUserRepository
+import com.example.kadai.data.local.SharedPreferencesRepository
 import com.example.kadai.data.repository.FakeAuthRepository
 import com.example.kadai.data.repository.FakeChallengeRepository
 import com.example.kadai.data.repository.FakeGroupRepository
@@ -22,6 +23,7 @@ import com.example.kadai.domain.repository.AuthRepository
 import com.example.kadai.domain.repository.ChallengeRepository
 import com.example.kadai.domain.repository.GroupRepository
 import com.example.kadai.domain.repository.NotificationRepository
+import com.example.kadai.domain.repository.PreferencesRepository
 import com.example.kadai.domain.repository.ProofRepository
 import com.example.kadai.domain.repository.RankingRepository
 import com.example.kadai.domain.repository.UserRepository
@@ -53,6 +55,9 @@ class AppContainer(
     val proofRepository: ProofRepository
     val rankingRepository: RankingRepository
     val notificationRepository: NotificationRepository
+
+    /** Ajustes locales del dispositivo (tema claro u oscuro); iguales con y sin Firebase. */
+    val preferencesRepository: PreferencesRepository = SharedPreferencesRepository(context)
 
     /** Registro del dispositivo para notificaciones push; `null` sin backend. */
     val pushRegistration: FirebasePushRegistration?

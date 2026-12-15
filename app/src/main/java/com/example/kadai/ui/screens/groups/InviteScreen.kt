@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -67,7 +69,12 @@ fun InviteRoute(
         factory = KadaiViewModelFactory(application) { InviteViewModel(it, groupId) }
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
-    InviteScreen(state = state, onBack = onBack, onRetry = viewModel::retry)
+    InviteScreen(
+        state = state,
+        onBack = onBack,
+        onRetry = viewModel::retry,
+        onRegenerate = viewModel::regenerateCode
+    )
 }
 
 @Composable
@@ -75,6 +82,7 @@ fun InviteScreen(
     state: InviteUiState,
     onBack: () -> Unit,
     onRetry: () -> Unit,
+    onRegenerate: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val clipboard = LocalClipboardManager.current
@@ -140,9 +148,11 @@ fun InviteScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = state.inviteCode.ifBlank { "—" },
-                        style = MaterialTheme.typography.headlineLarge.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 6.sp
+                        // Monoespaciada: con mayúsculas, minúsculas y números se lee sin confusiones.
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace,
+                            letterSpacing = 2.sp
                         ),
                         color = PurpleSoft
                     )
@@ -171,7 +181,31 @@ fun InviteScreen(
                     }
                 )
 
-                feedback?.let { message ->
+                if (state.isAdmin) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    TextButton(
+                        onClick = {
+                            feedback = null
+                            onRegenerate()
+                        },
+                        enabled = !state.isRegenerating,
+                        modifier = Modifier.align(Alignment.CenterHorizontally)
+                    ) {
+                        Text(
+                            text = if (state.isRegenerating) "Generando…" else "Generar un código nuevo",
+                            color = PurpleSoft
+                        )
+                    }
+                    Text(
+                        text = "El código anterior dejará de funcionar. Úsalo si se ha compartido con quien no debía.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TextDisabled,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                (feedback ?: state.notice)?.let { message ->
                     Spacer(modifier = Modifier.height(14.dp))
                     Text(
                         text = message,
@@ -190,7 +224,7 @@ fun InviteScreen(
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "En la pantalla de Grupos, pulsa \"Unirse\", introduce este código y confirma. El código no distingue mayúsculas ni espacios.",
+                        text = "En la pantalla de Grupos, pulsa \"Unirse\", introduce este código y confirma. Escríbelo tal cual: distingue mayúsculas y minúsculas.",
                         style = MaterialTheme.typography.bodySmall,
                         color = TextDisabled
                     )
@@ -211,10 +245,12 @@ private fun InvitePreview() {
                 groupId = "group_pandilla",
                 groupName = "Pandilla",
                 photoUrl = "res://group_cover_pandilla",
-                inviteCode = "PANDIL"
+                inviteCode = "Pk7dRm3xQa",
+                isAdmin = true
             ),
             onBack = {},
-            onRetry = {}
+            onRetry = {},
+            onRegenerate = {}
         )
     }
 }
