@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Close
@@ -530,6 +531,9 @@ private fun VideoTrimControls(
                 }
             },
             valueRange = 0f..total,
+            // Los extremos quedan junto al borde: sin esto, arrastrarlos activa el gesto
+            // "atrás" del sistema y se descarta el vídeo.
+            modifier = Modifier.systemGestureExclusion(),
             enabled = enabled,
             colors = SliderDefaults.colors(
                 thumbColor = PurpleSoft,
