@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -90,7 +91,7 @@ fun JoinGroupScreen(
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Pídele a un miembro del grupo su código de invitación. No distingue mayúsculas ni espacios.",
+                text = "Pídele a un miembro del grupo su código de invitación. Escríbelo tal cual: distingue mayúsculas y minúsculas.",
                 style = MaterialTheme.typography.bodySmall,
                 color = TextDisabled
             )
@@ -103,8 +104,11 @@ fun JoinGroupScreen(
                 leadingIcon = Icons.Outlined.Key,
                 isError = state.codeError != null,
                 errorMessage = state.codeError,
+                // El código distingue mayúsculas y minúsculas: el teclado no debe cambiarlas.
                 keyboardOptions = KeyboardOptions(
-                    capitalization = KeyboardCapitalization.Characters,
+                    capitalization = KeyboardCapitalization.None,
+                    autoCorrectEnabled = false,
+                    keyboardType = KeyboardType.Ascii,
                     imeAction = ImeAction.Search
                 ),
                 keyboardActions = KeyboardActions(onSearch = { onSearch() })
@@ -173,7 +177,7 @@ private fun JoinGroupPreview() {
     KadaiTheme {
         JoinGroupScreen(
             state = JoinGroupUiState(
-                code = "PANDIL",
+                code = "Pk7dRm3xQa",
                 found = JoinGroupFound(
                     groupId = "group_pandilla",
                     name = "Pandilla",

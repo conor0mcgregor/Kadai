@@ -112,7 +112,7 @@ service cloud.firestore {
       allow get: if signedIn();
       // Solo el administrador del grupo reserva un código, en el mismo lote que el grupo.
       allow create: if signedIn()
-        && code.matches('^[A-Z0-9]{1,12}$')
+        && code.matches('^[A-Za-z0-9]{1,16}$')
         && request.resource.data.keys().hasOnly(['groupId'])
         && groupAfter(request.resource.data.groupId).adminId == me()
         && groupAfter(request.resource.data.groupId).inviteCode == code;

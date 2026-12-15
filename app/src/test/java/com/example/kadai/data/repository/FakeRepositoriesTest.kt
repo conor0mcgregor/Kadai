@@ -88,7 +88,15 @@ class FakeRepositoriesTest {
             fail("Debía fallar")
         } catch (expected: IllegalArgumentException) {
         }
-        groups.addMember(membership, "CURROS")
+        // El código distingue mayúsculas y minúsculas.
+        try {
+            groups.addMember(membership, "cr4syb8kmz")
+            fail("Debía fallar")
+        } catch (expected: IllegalArgumentException) {
+        }
+        assertNull(groups.getGroupByInviteCode("cr4syb8kmz"))
+        assertEquals("group_curro", groups.getGroupByInviteCode(" Cr4s-Yb8k-Mz ")?.groupId)
+        groups.addMember(membership, "Cr4sYb8kMz")
         assertTrue(groups.getMembershipsForGroup("group_curro").any { it.userId == "user_sara" })
         groups.removeMember("group_curro", "user_sara")
         assertFalse(groups.getMembershipsForGroup("group_curro").any { it.userId == "user_sara" })

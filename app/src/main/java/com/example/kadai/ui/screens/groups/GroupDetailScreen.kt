@@ -916,7 +916,7 @@ private fun GroupDetailPreview() {
                 name = "Pandilla",
                 description = "El grupo de siempre",
                 photoUrl = "res://group_cover_pandilla",
-                inviteCode = "PANDIL",
+                inviteCode = "Pk7dRm3xQa",
                 isAdmin = true,
                 memberCount = 5,
                 members = listOf(

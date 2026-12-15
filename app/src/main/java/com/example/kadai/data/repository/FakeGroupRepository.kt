@@ -7,6 +7,7 @@ import com.example.kadai.domain.model.MemberRole
 import com.example.kadai.domain.model.Membership
 import com.example.kadai.domain.model.MembershipStatus
 import com.example.kadai.domain.repository.GroupRepository
+import com.example.kadai.domain.usecase.inviteCodeLookupCandidates
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -63,7 +64,7 @@ class FakeGroupRepository : GroupRepository {
 
     override suspend fun addMember(membership: Membership, inviteCode: String) {
         val group = groupsState.value.find { it.groupId == membership.groupId }
-        require(group != null && group.inviteCode.equals(inviteCode, ignoreCase = true)) {
+        require(group != null && group.inviteCode == inviteCode) {
             "El código de invitación no es válido."
         }
         val withoutDuplicates = membershipsState.value.filterNot {
@@ -85,15 +86,14 @@ class FakeGroupRepository : GroupRepository {
     }
 
     override suspend fun getGroupByInviteCode(inviteCode: String): Group? {
-        val normalized = inviteCode.trim().uppercase()
-        if (normalized.isEmpty()) return null
-        return groupsState.value.find {
-            it.status == GroupStatus.ACTIVE && it.inviteCode.trim().uppercase() == normalized
-        }?.withMemberCount(membershipsState.value)
+        val active = groupsState.value.filter { it.status == GroupStatus.ACTIVE }
+        return inviteCodeLookupCandidates(inviteCode)
+            .firstNotNullOfOrNull { code -> active.find { it.inviteCode == code } }
+            ?.withMemberCount(membershipsState.value)
     }
 
     override suspend fun isInviteCodeAvailable(inviteCode: String): Boolean =
-        groupsState.value.none { it.inviteCode.equals(inviteCode, ignoreCase = true) }
+        groupsState.value.none { it.inviteCode == inviteCode }
 
     private fun Group.withMemberCount(memberships: List<Membership>): Group = copy(
         memberCount = memberships.count {

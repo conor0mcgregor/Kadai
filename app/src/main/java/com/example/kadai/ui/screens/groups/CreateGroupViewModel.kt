@@ -60,7 +60,7 @@ class CreateGroupViewModel(application: Application) : KadaiViewModel(applicatio
         _state.update { it.copy(isSubmitting = true, submitError = null) }
         viewModelScope.launch {
             runCatching {
-                val inviteCode = allocateInviteCode(name) { code ->
+                val inviteCode = allocateInviteCode { code ->
                     groupRepository.isInviteCodeAvailable(code)
                 }
                 val groupId = "group_${UUID.randomUUID().toString().replace("-", "").take(16)}"
