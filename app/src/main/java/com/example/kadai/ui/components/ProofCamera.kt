@@ -83,7 +83,6 @@ import com.example.kadai.domain.usecase.MAX_VIDEO_DURATION_MS
 import com.example.kadai.ui.theme.ErrorColor
 import com.example.kadai.ui.theme.PurpleSoft
 import com.example.kadai.ui.theme.TextDisabled
-import com.example.kadai.ui.theme.TextPrimary
 import java.io.File
 
 /** Margen bajo el límite de Storage: el MP4 aún añade sus índices al cerrarse. */
@@ -414,7 +413,7 @@ private fun CameraContent(
                     else -> "Toca para grabar · máximo 30 segundos"
                 },
                 style = MaterialTheme.typography.labelSmall,
-                color = TextPrimary.copy(alpha = 0.8f)
+                color = Color.White.copy(alpha = 0.8f)
             )
         }
     }
@@ -450,7 +449,7 @@ private fun CameraPermissionRequest(
             Text(
                 text = "Necesitamos la cámara",
                 style = MaterialTheme.typography.titleMedium,
-                color = TextPrimary
+                color = Color.White
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(

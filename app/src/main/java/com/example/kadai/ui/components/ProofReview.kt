@@ -74,7 +74,6 @@ import com.example.kadai.ui.theme.Border
 import com.example.kadai.ui.theme.ErrorColor
 import com.example.kadai.ui.theme.PurpleSoft
 import com.example.kadai.ui.theme.TextDisabled
-import com.example.kadai.ui.theme.TextPrimary
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlin.math.abs
@@ -138,7 +137,7 @@ fun ProofReview(
             Text(
                 text = if (mediaType == MediaType.PHOTO) "Revisa tu foto" else "Revisa tu vídeo",
                 style = MaterialTheme.typography.titleMedium,
-                color = TextPrimary,
+                color = Color.White,
                 modifier = Modifier.weight(1f)
             )
             if (mediaType == MediaType.PHOTO && !crop.isFull) {
@@ -274,6 +273,7 @@ private fun PhotoCropEditor(
 ) {
     val currentCrop by rememberUpdatedState(crop)
     val currentOnCropChange by rememberUpdatedState(onCropChange)
+    val handleColor = PurpleSoft
 
     BoxWithConstraints(
         modifier = Modifier
@@ -354,8 +354,8 @@ private fun PhotoCropEditor(
                 Triple(Offset(left, bottom), 1f, -1f),
                 Triple(Offset(right, bottom), -1f, -1f)
             ).forEach { (corner, dirX, dirY) ->
-                drawLine(PurpleSoft, corner, Offset(corner.x + arm * dirX, corner.y), thick)
-                drawLine(PurpleSoft, corner, Offset(corner.x, corner.y + arm * dirY), thick)
+                drawLine(handleColor, corner, Offset(corner.x + arm * dirX, corner.y), thick)
+                drawLine(handleColor, corner, Offset(corner.x, corner.y + arm * dirY), thick)
             }
         }
     }
@@ -506,7 +506,7 @@ private fun VideoTrimControls(
             Text(
                 text = "Recortar vídeo",
                 style = MaterialTheme.typography.titleSmall,
-                color = TextPrimary,
+                color = Color.White,
                 modifier = Modifier.weight(1f)
             )
             Text(
