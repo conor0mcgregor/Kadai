@@ -16,11 +16,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.FlashOn
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.HowToVote
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material.icons.outlined.TimerOff
@@ -195,6 +197,8 @@ private fun NotificationType.icon(): ImageVector = when (this) {
     NotificationType.CHALLENGE_CLOSED -> Icons.Outlined.TimerOff
     NotificationType.REACTION_RECEIVED -> Icons.Outlined.ThumbUp
     NotificationType.GROUP_INVITATION -> Icons.Outlined.Group
+    NotificationType.CHALLENGE_REMINDER -> Icons.Outlined.Alarm
+    NotificationType.MEMBER_JOINED -> Icons.Outlined.PersonAdd
 }
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F0F12)

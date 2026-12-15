@@ -29,6 +29,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:label="@string/app_name"
             android:theme="@style/Theme.Kadai">
             <intent-filter>
@@ -51,7 +52,7 @@
             android:resource="@drawable/ic_notification" />
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
-            android:value="kadai_activity" />
+            android:value="kadai_groups" />
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_color"
             android:resource="@color/kadai_purple" />

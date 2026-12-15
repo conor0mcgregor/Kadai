@@ -142,3 +142,48 @@ def pick_challenge(approved_ids: list[str], recent_ids: list[str], rng: random.R
 def next_streak(current: int, completed: bool) -> int:
     """La racha suma uno si el usuario entregó prueba y se reinicia si no."""
     return current + 1 if completed else 0
+
+
+# ---------- Notificaciones ----------
+
+# Antelación del recordatorio para quien aún no ha entregado su prueba.
+REMINDER_BEFORE_CLOSE = timedelta(hours=2)
+
+# Canales de Android (deben existir en `KadaiMessagingService`): el usuario puede
+# silenciar cada categoría por separado desde los ajustes del sistema.
+CHANNEL_CHALLENGES = "kadai_challenges"
+CHANNEL_GROUPS = "kadai_groups"
+CHANNEL_SOCIAL = "kadai_social"
+
+NOTIFICATION_CHANNELS = {
+    "NEW_CHALLENGE": CHANNEL_CHALLENGES,
+    "CHALLENGE_REMINDER": CHANNEL_CHALLENGES,
+    "CHALLENGE_CLOSED": CHANNEL_CHALLENGES,
+    "RANKING_UPDATED": CHANNEL_CHALLENGES,
+    "NEW_PROOF": CHANNEL_GROUPS,
+    "MEMBER_JOINED": CHANNEL_GROUPS,
+    "GROUP_INVITATION": CHANNEL_GROUPS,
+    "PROOF_VOTED": CHANNEL_SOCIAL,
+    "REACTION_RECEIVED": CHANNEL_SOCIAL,
+}
+
+
+def channel_for(kind: str) -> str:
+    return NOTIFICATION_CHANNELS.get(kind, CHANNEL_GROUPS)
+
+
+def should_send_reminder(now: datetime, closes_at: datetime | None, already_sent: bool) -> bool:
+    """El recordatorio sale una sola vez, dentro de las últimas horas antes del cierre."""
+    if already_sent or closes_at is None:
+        return False
+    return closes_at - REMINDER_BEFORE_CLOSE <= now < closes_at
+
+
+def result_message(result: ProofResult | None) -> str:
+    """Texto personal del aviso de resultados de un grupo."""
+    if result is None:
+        return "No entregaste prueba esta vez. ¡Mañana hay otro reto!"
+    if not result.is_valid:
+        return "El grupo no validó tu prueba, así que esta vez no suma puntos."
+    medal = {1: "🥇 ", 2: "🥈 ", 3: "🥉 "}.get(result.position or 0, "")
+    return f"{medal}Has quedado {result.position}º y sumas {result.total_points} puntos."

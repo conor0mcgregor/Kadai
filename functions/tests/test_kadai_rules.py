@@ -81,3 +81,27 @@ def test_pick_challenge_avoids_recent_ones():
 def test_streak():
     assert rules.next_streak(4, True) == 5
     assert rules.next_streak(4, False) == 0
+
+
+def test_reminder_only_in_the_last_hours_and_once():
+    closes = datetime(2026, 12, 15, 16, 0, tzinfo=timezone.utc)
+    assert not rules.should_send_reminder(datetime(2026, 12, 15, 13, 59, tzinfo=timezone.utc), closes, False)
+    assert rules.should_send_reminder(datetime(2026, 12, 15, 14, 0, tzinfo=timezone.utc), closes, False)
+    assert rules.should_send_reminder(datetime(2026, 12, 15, 15, 59, tzinfo=timezone.utc), closes, False)
+    assert not rules.should_send_reminder(datetime(2026, 12, 15, 16, 0, tzinfo=timezone.utc), closes, False)
+    assert not rules.should_send_reminder(datetime(2026, 12, 15, 15, 0, tzinfo=timezone.utc), closes, True)
+    assert not rules.should_send_reminder(datetime(2026, 12, 15, 15, 0, tzinfo=timezone.utc), None, False)
+
+
+def test_result_message_is_personal():
+    winner = rules.ProofResult("p1", "u1", True, 1, 100, 20, 50)
+    rejected = rules.ProofResult("p2", "u2", False, None, 0, 0, 0)
+    assert rules.result_message(winner) == "🥇 Has quedado 1º y sumas 170 puntos."
+    assert "no validó" in rules.result_message(rejected)
+    assert "No entregaste" in rules.result_message(None)
+
+
+def test_every_notification_kind_has_a_channel():
+    for kind in ["NEW_CHALLENGE", "CHALLENGE_REMINDER", "NEW_PROOF", "MEMBER_JOINED", "PROOF_VOTED"]:
+        assert rules.channel_for(kind) in {rules.CHANNEL_CHALLENGES, rules.CHANNEL_GROUPS, rules.CHANNEL_SOCIAL}
+    assert rules.channel_for("DESCONOCIDO") == rules.CHANNEL_GROUPS

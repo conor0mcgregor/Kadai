@@ -65,9 +65,11 @@ def notify(
     related_id: str | None = None,
     group_id: str | None = None,
     push: bool = True,
+    tag: str | None = None,
 ) -> None:
     """Crea la notificación interna (una sola vez gracias al id determinista) y,
-    si es nueva y `push` es verdadero, la envía a los dispositivos del usuario."""
+    si es nueva y `push` es verdadero, la envía a los dispositivos del usuario.
+    `tag` agrupa en la barra de estado avisos repetidos (p. ej. votos a la misma prueba)."""
     ref = db().collection("users").document(uid).collection("notifications").document(notification_id)
     try:
         ref.create(
@@ -84,10 +86,34 @@ def notify(
     except AlreadyExists:
         return
     if push and PUSH_ENABLED:
-        send_push(uid, title, body, {"type": kind, "relatedId": related_id or "", "groupId": group_id or ""})
+        send_push(
+            uid,
+            title,
+            body,
+            {"type": kind, "relatedId": related_id or "", "groupId": group_id or ""},
+            tag=tag or notification_id,
+        )
 
 
-def send_push(uid: str, title: str, body: str, data: dict[str, str]) -> None:
+def android_config(kind: str, tag: str) -> messaging.AndroidConfig:
+    """Prioridad alta, canal según la categoría del aviso e icono y color de la marca.
+
+    Con la app en segundo plano Android muestra la notificación por sí mismo con estos
+    datos; al tocarla abre `MainActivity` con `data` como extras (navegación directa).
+    Un mismo `tag` sustituye la notificación anterior en lugar de apilar otra.
+    """
+    return messaging.AndroidConfig(
+        priority="high",
+        notification=messaging.AndroidNotification(
+            channel_id=rules.channel_for(kind),
+            icon="ic_notification",
+            color="#7C3AED",
+            tag=tag,
+        ),
+    )
+
+
+def send_push(uid: str, title: str, body: str, data: dict[str, str], tag: str) -> None:
     devices = db().collection("users").document(uid).collection("devices")
     tokens = [doc.id for doc in devices.stream()]
     if not tokens:
@@ -96,7 +122,7 @@ def send_push(uid: str, title: str, body: str, data: dict[str, str]) -> None:
         tokens=tokens,
         notification=messaging.Notification(title=title, body=body),
         data=data,
-        android=messaging.AndroidConfig(priority="high"),
+        android=android_config(data["type"], tag),
     )
     try:
         response = messaging.send_each_for_multicast(message)
@@ -210,12 +236,44 @@ def announce_daily(daily_id: str, challenge_title: str) -> None:
             messaging.Message(
                 topic=DAILY_TOPIC,
                 notification=messaging.Notification(title=title, body=challenge_title),
-                data={"type": "NEW_CHALLENGE", "relatedId": daily_id},
-                android=messaging.AndroidConfig(priority="high"),
+                data={"type": "NEW_CHALLENGE", "relatedId": daily_id, "groupId": ""},
+                android=android_config("NEW_CHALLENGE", f"daily_{daily_id}"),
             )
         )
     except Exception as error:  # noqa: BLE001
         logger.warn(f"No se pudo enviar el push del reto: {error}")
+
+
+def send_closing_reminders(now: datetime) -> None:
+    """Avisa a quien aún no ha entregado prueba cuando quedan menos de 2 h para el cierre.
+
+    Se marca `reminderSentAt` en el reto antes de enviar, así cada ejecución del
+    planificador (cada 5 minutos) no vuelve a recorrer los usuarios. El id determinista
+    de la notificación evita duplicados aunque dos ejecuciones coincidan.
+    """
+    open_dailies = db().collection("dailyChallenges").where(filter=FieldFilter("status", "==", "OPEN")).stream()
+    for daily in open_dailies:
+        data = daily.to_dict() or {}
+        if not rules.should_send_reminder(now, data.get("closesAt"), data.get("reminderSentAt") is not None):
+            continue
+        daily.reference.update({"reminderSentAt": firestore.SERVER_TIMESTAMP})
+        done = {
+            proof.get("userId")
+            for proof in db().collection("proofs").where(filter=FieldFilter("dailyChallengeId", "==", daily.id)).stream()
+        }
+        challenge = db().collection("challenges").document(data.get("challengeId") or "-").get()
+        title = challenge.get("title") if challenge.exists else "el reto de hoy"
+        for user in db().collection("users").stream():
+            if user.id in done:
+                continue
+            notify(
+                user.id,
+                f"reminder_{daily.id}",
+                "CHALLENGE_REMINDER",
+                "⏰ Quedan menos de 2 horas",
+                f"Aún no has subido tu prueba de «{title}». ¡Que no se te escape!",
+                related_id=daily.id,
+            )
 
 
 # ---------------------------------------------------------------------------
@@ -297,13 +355,14 @@ def close_group(group, daily_id: str, published_ms: int) -> None:
     batch.commit()
 
     group_name = group.get("name") or "tu grupo"
+    by_user = {result.user_id: result for result in results}
     for uid in member_ids:
         notify(
             uid,
             f"closed_{daily_id}_{group.id}",
             "RANKING_UPDATED",
-            f"Resultados en {group_name}",
-            "El reto se ha cerrado y el ranking está actualizado.",
+            f"🏆 Resultados en {group_name}",
+            rules.result_message(by_user.get(uid)),
             related_id=group.id,
             group_id=group.id,
         )
@@ -355,6 +414,8 @@ def daily_scheduler(event: scheduler_fn.ScheduledEvent) -> None:
 
     if claim(db().transaction()):
         publish_daily(now, following, rng)
+    else:
+        send_closing_reminders(now)
 
 
 @https_fn.on_call()
@@ -451,8 +512,8 @@ def on_group_proof_created(event: firestore_fn.Event[firestore_fn.DocumentSnapsh
                 uid,
                 f"proof_{group_id}_{proof_id}",
                 "NEW_PROOF",
-                f"Nueva prueba en {group.get('name')}",
-                f"{name} ha completado el reto. ¡Vota su prueba!",
+                f"📸 {name} ha subido su prueba",
+                f"Ya ha completado el reto en {group.get('name')}. ¡Entra a votarla!",
                 related_id=proof_id,
                 group_id=group_id,
             )
@@ -479,6 +540,7 @@ def on_reaction_created(event: firestore_fn.Event[firestore_fn.DocumentSnapshot 
         f"{emoji} a tu prueba de hoy",
         related_id=proof_id,
         group_id=group_id,
+        tag=f"reaction_{group_id}_{proof_id}",
     )
 
 
@@ -500,4 +562,38 @@ def on_vote_created(event: firestore_fn.Event[firestore_fn.DocumentSnapshot | No
         "Un miembro de tu grupo ha valorado tu prueba.",
         related_id=proof_id,
         group_id=group_id,
+        # Varios votos a la misma prueba sustituyen la notificación en vez de apilarse.
+        tag=f"vote_{group_id}_{proof_id}",
     )
+
+
+@firestore_fn.on_document_written(document="groups/{groupId}/members/{memberId}")
+def on_member_joined(event: firestore_fn.Event[firestore_fn.Change[firestore_fn.DocumentSnapshot | None]]) -> None:
+    """Avisa al grupo cuando alguien entra con el código de invitación (o vuelve a entrar).
+
+    El alta del administrador al crear el grupo no avisa: no hay nadie más todavía.
+    """
+    after = event.data.after if event.data else None
+    if after is None or not after.exists:
+        return
+    before = event.data.before
+    was_active = before is not None and before.exists and before.get("status") == "ACTIVE"
+    if was_active or after.get("status") != "ACTIVE" or after.get("role") != "MEMBER":
+        return
+    group_id, member_id = event.params["groupId"], event.params["memberId"]
+    group = db().collection("groups").document(group_id).get()
+    if not group.exists:
+        return
+    name = username_of(member_id)
+    joined_ms = to_ms(after.get("joinedAt"))
+    for uid in group.get("memberIds") or []:
+        if uid != member_id:
+            notify(
+                uid,
+                f"joined_{group_id}_{member_id}_{joined_ms}",
+                "MEMBER_JOINED",
+                f"👋 {name} se ha unido a {group.get('name')}",
+                "Ya puede ver vuestras pruebas y competir en el ranking del grupo.",
+                related_id=group_id,
+                group_id=group_id,
+            )

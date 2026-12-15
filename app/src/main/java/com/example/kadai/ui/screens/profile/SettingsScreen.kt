@@ -1,9 +1,15 @@
 package com.example.kadai.ui.screens.profile
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +27,7 @@ import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PhoneAndroid
@@ -36,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -88,6 +96,7 @@ fun SettingsScreen(
     onDeleteConfirm: () -> Unit,
     onDeleteDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -109,6 +118,17 @@ fun SettingsScreen(
                 SettingsText("Elige el tema de la app. \"Sistema\" sigue el modo claro u oscuro del móvil.")
                 Spacer(modifier = Modifier.height(8.dp))
                 ThemeModeSelector(selected = state.themeMode, onSelect = onThemeModeChange)
+            }
+            SettingsSection(Icons.Outlined.Notifications, "Notificaciones") {
+                SettingsText("• Retos diarios: nuevo reto, aviso 2 horas antes del cierre y tus resultados.")
+                SettingsText("• Actividad de tus grupos: pruebas de tus amigos y nuevos miembros.")
+                SettingsText("• Reacciones y votos a tus pruebas.")
+                TextButton(
+                    onClick = { context.startActivity(notificationSettingsIntent(context)) },
+                    contentPadding = PaddingValues(0.dp)
+                ) {
+                    Text("Elegir qué avisos recibir", color = PurpleSoft)
+                }
             }
             SettingsSection(Icons.Outlined.Lock, "Privacidad") {
                 SettingsText("• Tus pruebas solo las ven los miembros de los grupos en los que estás.")
@@ -170,6 +190,15 @@ private fun SettingsSection(
         content()
     }
 }
+
+/** Ajustes de notificaciones de la app, donde se silencia cada canal por separado. */
+private fun notificationSettingsIntent(context: Context): Intent =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+    } else {
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+    }
 
 @Composable
 private fun ThemeModeSelector(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {

@@ -32,18 +32,26 @@ data class NotificationsUiState(
 }
 
 /** Resuelve el destino según el tipo; `null` si faltan datos para abrirlo. */
-fun Notification.target(): NotificationTarget? {
+fun Notification.target(): NotificationTarget? = notificationTarget(type, relatedId, groupId)
+
+/**
+ * Destino de una notificación a partir de sus datos. Lo comparten el centro de
+ * notificaciones y las notificaciones push (cuyos datos llegan como extras del intent).
+ */
+fun notificationTarget(type: NotificationType, relatedId: String?, groupId: String?): NotificationTarget? {
     val related = relatedId?.takeIf { it.isNotBlank() }
     val group = groupId?.takeIf { it.isNotBlank() }
     return when (type) {
         NotificationType.NEW_CHALLENGE,
+        NotificationType.CHALLENGE_REMINDER,
         NotificationType.CHALLENGE_CLOSED -> related?.let { NotificationTarget.Challenge(it) }
         NotificationType.NEW_PROOF,
         NotificationType.PROOF_VOTED,
         NotificationType.REACTION_RECEIVED ->
             if (related != null && group != null) NotificationTarget.Proof(related, group) else null
         NotificationType.RANKING_UPDATED -> (group ?: related)?.let { NotificationTarget.Ranking(it) }
-        NotificationType.GROUP_INVITATION -> (group ?: related)?.let { NotificationTarget.Group(it) }
+        NotificationType.GROUP_INVITATION,
+        NotificationType.MEMBER_JOINED -> (group ?: related)?.let { NotificationTarget.Group(it) }
     }
 }
 

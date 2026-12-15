@@ -17,7 +17,7 @@ class KadaiApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
-        KadaiMessagingService.createChannel(this)
+        KadaiMessagingService.createChannels(this)
         container.pushRegistration?.start(applicationScope, container.authRepository)
     }
 }
