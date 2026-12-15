@@ -1,5 +1,6 @@
 package com.example.kadai.ui.screens.challenge
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,8 +30,11 @@ import com.example.kadai.ui.components.KadaiErrorState
 import com.example.kadai.ui.components.KadaiLoadingState
 import com.example.kadai.ui.components.KadaiPrimaryButton
 import com.example.kadai.ui.components.KadaiTopBar
+import com.example.kadai.domain.model.MediaType
 import com.example.kadai.ui.components.PickedMedia
+import com.example.kadai.ui.components.ProofCamera
 import com.example.kadai.ui.components.ProofPicker
+import com.example.kadai.ui.components.ProofReview
 import com.example.kadai.ui.theme.Background
 import com.example.kadai.ui.theme.ErrorColor
 import com.example.kadai.ui.theme.KadaiTheme
@@ -51,24 +55,49 @@ fun SubmitProofRoute(
     LaunchedEffect(state.submitted) {
         if (state.submitted) onSubmitted()
     }
+    // Atrás en la cámara o en la revisión vuelve al formulario sin salir de la entrega.
+    BackHandler(enabled = state.captureStage != ProofCaptureStage.FORM) {
+        viewModel.closeCapture()
+    }
 
-    SubmitProofScreen(
-        state = state,
-        onBack = onBack,
-        onMediaTypeChange = viewModel::onMediaTypeChange,
-        onMediaPicked = viewModel::onMediaPicked,
-        onClearMedia = viewModel::onClearMedia,
-        onSubmit = viewModel::submit,
-        onRetry = viewModel::retry
-    )
+    when (state.captureStage) {
+        ProofCaptureStage.CAMERA -> ProofCamera(
+            mediaType = state.cameraMediaType,
+            onMediaTypeChange = viewModel::onCameraModeChange,
+            newCaptureFile = viewModel::newCaptureFile,
+            onCaptured = viewModel::onCaptured,
+            onClose = viewModel::closeCapture
+        )
+        ProofCaptureStage.REVIEW -> state.reviewLocation?.let { location ->
+            ProofReview(
+                location = location,
+                mediaType = state.cameraMediaType,
+                isProcessing = state.isProcessingCapture,
+                errorMessage = state.reviewError,
+                loadPhotoPreview = viewModel::loadPhotoPreview,
+                loadVideoDuration = viewModel::loadVideoDuration,
+                onRetake = viewModel::retake,
+                onConfirmPhoto = viewModel::confirmPhoto,
+                onConfirmVideo = viewModel::confirmVideo,
+                onClose = viewModel::closeCapture
+            )
+        }
+        ProofCaptureStage.FORM -> SubmitProofScreen(
+            state = state,
+            onBack = onBack,
+            onOpenCamera = viewModel::openCamera,
+            onClearMedia = viewModel::onClearMedia,
+            onSubmit = viewModel::submit,
+            onRetry = viewModel::retry
+        )
+    }
 }
 
 @Composable
 fun SubmitProofScreen(
     state: SubmitProofUiState,
     onBack: () -> Unit,
-    onMediaTypeChange: (com.example.kadai.domain.model.MediaType) -> Unit,
-    onMediaPicked: (PickedMedia) -> Unit,
+    onOpenCamera: (MediaType) -> Unit,
     onClearMedia: () -> Unit,
     onSubmit: () -> Unit,
     onRetry: () -> Unit,
@@ -109,17 +138,16 @@ fun SubmitProofScreen(
 
                 KadaiCard {
                     ProofPicker(
-                        mediaType = state.mediaType,
-                        onMediaTypeChange = onMediaTypeChange,
                         pickedMedia = state.pickedLocation?.let { location ->
                             PickedMedia(
                                 location = location,
                                 mediaType = state.mediaType,
-                                displayName = state.pickedName ?: "Archivo seleccionado"
+                                displayName = state.pickedName ?: "Prueba capturada"
                             )
                         },
-                        onMediaPicked = onMediaPicked,
-                        onClear = onClearMedia
+                        onOpenCamera = onOpenCamera,
+                        onClear = onClearMedia,
+                        enabled = state.isOpen && !state.isSubmitting
                     )
                 }
 
@@ -205,8 +233,7 @@ private fun SubmitProofPreview() {
                 isReplacing = false
             ),
             onBack = {},
-            onMediaTypeChange = {},
-            onMediaPicked = {},
+            onOpenCamera = {},
             onClearMedia = {},
             onSubmit = {},
             onRetry = {}

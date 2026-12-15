@@ -1,12 +1,5 @@
 package com.example.kadai.ui.components
 
-import android.content.Context
-import android.media.MediaMetadataRetriever
-import android.net.Uri
-import android.provider.OpenableColumns
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,20 +15,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Replay
 import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.kadai.domain.model.MediaType
 import com.example.kadai.ui.theme.Border
@@ -44,7 +38,7 @@ import com.example.kadai.ui.theme.SurfaceElevated
 import com.example.kadai.ui.theme.TextDisabled
 import com.example.kadai.ui.theme.TextPrimary
 
-/** Archivo multimedia elegido por el usuario. */
+/** Prueba lista para enviar: capturada con la cámara de la app y ya revisada. */
 data class PickedMedia(
     val location: String,
     val mediaType: MediaType,
@@ -54,134 +48,97 @@ data class PickedMedia(
 )
 
 /**
- * Selector de prueba multimedia compartido.
+ * Bloque de la prueba en el formulario de entrega.
  *
- * Permite alternar entre foto y vídeo y abrir el selector del sistema. No sube
- * nada: el llamador valida los límites y persiste [PickedMedia] a través del repositorio.
+ * Las pruebas de los retos solo se pueden hacer en el momento: este componente no abre la
+ * galería, sino la cámara de la app ([ProofCamera]) en modo foto o vídeo. Cuando ya hay una
+ * prueba, la muestra y permite repetirla o quitarla.
  */
 @Composable
 fun ProofPicker(
-    mediaType: MediaType,
-    onMediaTypeChange: (MediaType) -> Unit,
     pickedMedia: PickedMedia?,
-    onMediaPicked: (PickedMedia) -> Unit,
+    onOpenCamera: (MediaType) -> Unit,
     onClear: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
-    val context = LocalContext.current
-    val picker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        if (uri != null) {
-            onMediaPicked(
-                PickedMedia(
-                    location = uri.toString(),
-                    mediaType = mediaType,
-                    displayName = queryDisplayName(context, uri) ?: "Archivo seleccionado",
-                    sizeBytes = querySize(context, uri),
-                    durationMs = if (mediaType == MediaType.VIDEO) queryDurationMs(context, uri) else null
-                )
-            )
-        }
-    }
-
     Column(modifier = modifier.fillMaxWidth()) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MediaTypeOption(
-                label = "Foto",
-                icon = Icons.Outlined.Image,
-                selected = mediaType == MediaType.PHOTO,
-                onClick = { onMediaTypeChange(MediaType.PHOTO) },
-                modifier = Modifier.weight(1f)
-            )
-            MediaTypeOption(
-                label = "Vídeo",
-                icon = Icons.Outlined.Videocam,
-                selected = mediaType == MediaType.VIDEO,
-                onClick = { onMediaTypeChange(MediaType.VIDEO) },
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(14.dp))
-
         if (pickedMedia == null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(190.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(SurfaceElevated)
-                    .border(1.dp, Border, RoundedCornerShape(18.dp))
-                    .clickable {
-                        picker.launch(
-                            PickVisualMediaRequest(
-                                if (mediaType == MediaType.PHOTO) {
-                                    ActivityResultContracts.PickVisualMedia.ImageOnly
-                                } else {
-                                    ActivityResultContracts.PickVisualMedia.VideoOnly
-                                }
-                            )
-                        )
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        imageVector = if (mediaType == MediaType.PHOTO) Icons.Outlined.Image
-                        else Icons.Outlined.Videocam,
-                        contentDescription = null,
-                        tint = PurpleSoft,
-                        modifier = Modifier.size(34.dp)
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(
-                        text = if (mediaType == MediaType.PHOTO) "Elegir fotografía"
-                        else "Elegir vídeo",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = TextPrimary
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Desde la galería del dispositivo",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextDisabled
-                    )
-                }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                CaptureOption(
+                    label = "Hacer foto",
+                    icon = Icons.Outlined.CameraAlt,
+                    enabled = enabled,
+                    onClick = { onOpenCamera(MediaType.PHOTO) },
+                    modifier = Modifier.weight(1f)
+                )
+                CaptureOption(
+                    label = "Grabar vídeo",
+                    icon = Icons.Outlined.Videocam,
+                    enabled = enabled,
+                    onClick = { onOpenCamera(MediaType.VIDEO) },
+                    modifier = Modifier.weight(1f)
+                )
             }
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = "La prueba se hace ahora con la cámara de KADAI: no se admiten fotos ni vídeos de la galería.",
+                style = MaterialTheme.typography.bodySmall,
+                color = TextDisabled
+            )
         } else {
             Box(modifier = Modifier.fillMaxWidth()) {
                 ProofMedia(
                     storagePath = pickedMedia.location,
                     mediaType = pickedMedia.mediaType,
+                    playable = pickedMedia.mediaType == MediaType.VIDEO,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(210.dp)
+                        .height(260.dp)
                 )
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(8.dp)
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.55f))
-                ) {
-                    IconButton(onClick = onClear) {
-                        Icon(
-                            imageVector = Icons.Outlined.Close,
-                            contentDescription = "Quitar archivo",
-                            tint = Color.White,
-                            modifier = Modifier.size(18.dp)
-                        )
+                if (enabled) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(8.dp)
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.55f))
+                    ) {
+                        IconButton(onClick = onClear) {
+                            Icon(
+                                imageVector = Icons.Outlined.Close,
+                                contentDescription = "Quitar prueba",
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = pickedMedia.displayName,
-                style = MaterialTheme.typography.bodySmall,
-                color = TextDisabled
-            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = if (pickedMedia.mediaType == MediaType.PHOTO) "Foto lista para enviar"
+                    else "Vídeo listo para enviar",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextDisabled,
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(
+                    onClick = { onOpenCamera(pickedMedia.mediaType) },
+                    enabled = enabled
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Replay,
+                        contentDescription = null,
+                        tint = PurpleSoft,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.size(6.dp))
+                    Text("Repetir", color = PurpleSoft)
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -194,67 +151,34 @@ fun ProofPicker(
 }
 
 @Composable
-private fun MediaTypeOption(
+private fun CaptureOption(
     label: String,
     icon: ImageVector,
-    selected: Boolean,
+    enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
+    Column(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (selected) PurpleSoft.copy(alpha = 0.14f) else SurfaceElevated)
-            .border(
-                width = 1.dp,
-                color = if (selected) PurpleSoft else Border,
-                shape = RoundedCornerShape(14.dp)
-            )
-            .clickable { onClick() }
-            .padding(vertical = 12.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
+            .height(150.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(SurfaceElevated)
+            .border(1.dp, Border, RoundedCornerShape(18.dp))
+            .clickable(enabled = enabled, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (selected) PurpleSoft else TextDisabled,
-            modifier = Modifier.size(18.dp)
+            tint = if (enabled) PurpleSoft else TextDisabled,
+            modifier = Modifier.size(34.dp)
         )
-        Spacer(modifier = Modifier.size(8.dp))
+        Spacer(modifier = Modifier.height(10.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (selected) PurpleSoft else TextDisabled
+            style = MaterialTheme.typography.titleSmall,
+            color = if (enabled) TextPrimary else TextDisabled
         )
     }
 }
-
-private fun queryDisplayName(context: Context, uri: Uri): String? =
-    runCatching {
-        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-            ?.use { cursor ->
-                val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                if (index >= 0 && cursor.moveToFirst()) cursor.getString(index) else null
-            }
-    }.getOrNull()
-
-private fun querySize(context: Context, uri: Uri): Long? =
-    runCatching {
-        context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)
-            ?.use { cursor ->
-                val index = cursor.getColumnIndex(OpenableColumns.SIZE)
-                if (index >= 0 && cursor.moveToFirst() && !cursor.isNull(index)) cursor.getLong(index) else null
-            }
-    }.getOrNull()
-
-private fun queryDurationMs(context: Context, uri: Uri): Long? =
-    runCatching {
-        val retriever = MediaMetadataRetriever()
-        try {
-            retriever.setDataSource(context, uri)
-            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
-        } finally {
-            retriever.release()
-        }
-    }.getOrNull()
