@@ -59,7 +59,7 @@ flowchart LR
 | `app/` | `MainActivity`, `KadaiApplication`, `KadaiApp` (Scaffold + NavHost + barra inferior), `KadaiShellViewModel` (badge de avisos) | `ui`, `di` |
 | `ui/` | Pantallas (`XxxRoute` + `XxxScreen`), ViewModels, `UiState`, componentes y tema | `domain`, `di` (solo a través de `KadaiViewModel`) |
 | `domain/model` | Entidades: `User`, `Group`, `Membership`, `Challenge`, `DailyChallenge`, `Proof`, `Vote`, `Reaction`, `GroupValidation`, `Score`, `Favorite`, `Notification` | nada |
-| `domain/repository` | Puertos: `AuthRepository`, `UserRepository`, `GroupRepository`, `ChallengeRepository`, `ProofRepository`, `RankingRepository`, `NotificationRepository` | `model` |
+| `domain/repository` | Puertos: `AuthRepository`, `UserRepository`, `GroupRepository`, `ChallengeRepository`, `ProofRepository`, `RankingRepository`, `NotificationRepository`, `PreferencesRepository` | `model` |
 | `domain/usecase` | Reglas puras: `ScoreRules`, `ProofRules`, `AuthValidation`, `GroupInviteCodes`, `BuildGroupRanking`, `TimePresentation` | `model` |
 | `data/firebase` | Adaptadores reales (Firestore, Auth, Storage, FCM) | `domain`, Firebase |
 | `data/repository` + `data/mock` | Adaptadores en memoria con `StateFlow` | `domain` |
@@ -202,12 +202,13 @@ Código en `functions/` (Python 3.14, región `europe-west1`). Las reglas de neg
 
 | Función | Tipo | Qué hace |
 |---|---|---|
-| `daily_scheduler` | Programada, cada 5 min (Europe/Madrid) | Si ha llegado `config/schedule.nextPublishAt`, publica el reto. Reclama la publicación en una **transacción** que mueve primero la siguiente hora, así dos ejecuciones simultáneas no publican dos veces |
+| `daily_scheduler` | Programada, cada 5 min (Europe/Madrid) | Si ha llegado `config/schedule.nextPublishAt`, publica el reto. Reclama la publicación en una **transacción** que mueve primero la siguiente hora, así dos ejecuciones simultáneas no publican dos veces En cada pasada envía también el **recordatorio** de cierre (2 h antes, una sola vez gracias a `reminderSentAt`) a quien aún no ha entregado |
 | `publish_now` | Callable (solo admins) | Publicación manual para la demo |
 | `delete_account` | Callable | Borra el perfil (con favoritos, avisos y dispositivos), las pruebas canónicas, la foto de perfil y la cuenta de Auth; marca sus membresías como inactivas y cede la administración de sus grupos. Conserva el historial compartido de los grupos (pruebas, votos y puntos) |
 | `on_group_proof_created` | Trigger Firestore | Avisa a los miembros del grupo de una nueva prueba |
 | `on_vote_created` | Trigger Firestore | Avisa al autor de que han votado su prueba |
 | `on_reaction_created` | Trigger Firestore | Avisa al autor de una reacción |
+| `on_member_joined` | Trigger Firestore | Avisa a los miembros de que alguien se ha unido al grupo |
 
 **Publicar** (`publish_daily`): siembra el catálogo si está vacío, elige un reto aprobado evitando los recientes, **cierra el reto abierto** y crea `dailyChallenges/{fecha}` con `closesAt` = la siguiente hora aleatoria (el periodo de un reto termina cuando se publica el siguiente, doc §5.1). Avisa por la colección de notificaciones y por FCM (tema `daily-challenge`).
 
@@ -220,7 +221,7 @@ Código en `functions/` (Python 3.14, región `europe-west1`). Las reglas de neg
 
 **Idempotencia**: todos los documentos de salida tienen id determinista y las notificaciones se crean con `create()` (falla si ya existen). Repetir el cierre produce exactamente el mismo estado.
 
-**Notificaciones**: `notify()` escribe el aviso en `users/{uid}/notifications` y, si hay tokens, envía push. En el emulador el push se desactiva (`PUSH_ENABLED`). En la app, `KadaiMessagingService` muestra la notificación en el canal `kadai_activity` y `FirebasePushRegistration` guarda el token y se suscribe al tema diario.
+**Notificaciones**: `notify()` escribe el aviso en `users/{uid}/notifications` y, si hay tokens, envía push. En el emulador el push se desactiva (`PUSH_ENABLED`). Cada aviso lleva un tipo y el destino (reto, prueba, grupo o ranking). En la app, `KadaiMessagingService` lo muestra en uno de tres canales de Android, que el usuario puede silenciar por separado: `kadai_challenges` (*Retos diarios*: nuevo reto, recordatorio, resultados), `kadai_groups` (*Actividad de tus grupos*: nuevas pruebas y miembros) y `kadai_social` (*Reacciones y votos*, agrupados por prueba). Al tocarla, `MainActivity` recibe el destino y navega a la pantalla correspondiente; si no hay sesión, espera al login. `FirebasePushRegistration` guarda el token y se suscribe al tema diario.
 
 ## 6. Seguridad
 
@@ -242,14 +243,14 @@ Estas propiedades están cubiertas por `functions/tests/test_security_rules.py` 
 ## 7. Flujos clave paso a paso
 
 **Entregar una prueba** (`SubmitProofViewModel` → `ProofRepository.submitProof`):
-1. `ProofPicker` lee tamaño y duración del fichero; `proofMediaError` aplica los límites (D-08).
+1. `ProofPicker` solo abre la cámara de la app (`ProofCamera`, CameraX): no hay selector de galería. El vídeo se corta solo a los 30 s. En `ProofReview` se recorta la foto o el tramo de vídeo y `ProofMediaEditor` genera el fichero final en la caché privada (Media3 Transformer para el vídeo). `proofMediaError` aplica los límites (D-08).
 2. Se sube el fichero a `proofs/{dailyId}/{uid}/…` (Storage comprueba que el reto está abierto).
 3. Batch: `proofs/{dailyId}_{uid}` + una copia en cada grupo del usuario, con `submittedAt`/`updatedAt` del servidor.
 4. `on_group_proof_created` avisa a los miembros. Si se sustituye la prueba, `updatedAt` cambia y es la hora que cuenta para la posición (D-02).
 
 **Votar** (`GroupProofsViewModel.vote`): escribe `groups/{gid}/votes/{proofId}_{uid}`; las reglas impiden votar la propia, votar dos veces con otro id y votar con el reto cerrado. `on_vote_created` avisa al autor.
 
-**Unirse a un grupo**: se busca `inviteCodes/{CODE}` (se normaliza a mayúsculas al buscar), se lee el grupo por id y se escribe en batch `members/{uid}` + `memberIds`/`memberCount` (las reglas verifican con `getAfter` que solo te añades a ti mismo, que el código coincide y que el estado final del grupo es coherente).
+**Unirse a un grupo**: se busca `inviteCodes/{código}` tal cual (10 caracteres aleatorios con mayúsculas, minúsculas y números, generados con `SecureRandom`; el admin puede regenerarlo y el anterior se borra), se lee el grupo por id y se escribe en batch `members/{uid}` + `memberIds`/`memberCount` (las reglas verifican con `getAfter` que solo te añades a ti mismo, que el código coincide y que el estado final del grupo es coherente).
 
 **Cierre y ranking**: ver sección 5. El ranking (`BuildGroupRanking`) suma los `scores` de cada miembro.
 
@@ -278,7 +279,7 @@ Estas propiedades están cubiertas por `functions/tests/test_security_rules.py` 
 | Estado, errores y carga | `UiState` con carga/error/vacío; `userMessage`; `KadaiActionError` |
 | Datos justificados y persistencia remota | Firestore + Storage, modelo de la sección 4 |
 | I/O sin bloquear la interfaz | Corrutinas y `Flow` en todos los repositorios |
-| Pruebas documentadas | 43 tests unitarios, 6 de UI, 10 de reglas de negocio y 10 de reglas de seguridad + E2E |
+| Pruebas documentadas | 43 tests unitarios, 5 de UI, 13 de reglas de negocio y 10 de reglas de seguridad + E2E + 10 casos manuales |
 | Autenticación y BD (recomendado Firebase) | Firebase Auth (correo y Google) y Firestore |
 | Funciones del dispositivo (opcional) | Galería de fotos/vídeos, reproductor de vídeo y notificaciones push |
 | README con versiones e instrucciones | `README.md` |
@@ -292,10 +293,11 @@ Resumen (detalle y cómo ejecutarlas en `PRUEBAS.md`):
 | Nivel | Qué cubre | Dónde |
 |---|---|---|
 | Unitarias (43) | Puntuación, validez, límites multimedia, validación de formularios, códigos de invitación, ranking, formato de tiempos, repositorios falsos | `app/src/test` |
-| UI con Compose (6) | Login con error y callbacks, voto propio bloqueado, estado vacío, reintento, barra inferior con badge | `app/src/androidTest` |
-| Reglas de negocio del backend (10) | Validez, posición, rapidez, resultados de grupo, ventana de publicación, rachas | `functions/tests/test_kadai_rules.py` |
+| UI con Compose (5) | Login con error y callbacks, voto propio bloqueado, estado vacío, reintento, barra inferior con badge | `app/src/androidTest` |
+| Reglas de negocio del backend (13) | Validez, posición, rapidez, resultados de grupo, ventana de publicación, rachas, recordatorio, mensaje de resultados y canal de cada aviso | `functions/tests/test_kadai_rules.py` |
 | Reglas de seguridad (10) | Privacidad, membresía, voto único, voto propio, reto cerrado, colecciones del backend | `functions/tests/test_security_rules.py` |
 | Extremo a extremo | Recorrido completo con dos usuarios en el Emulator Suite | `PRUEBAS.md` §4 |
+| Funciones de la versión 1.1 | Cámara, recorte, códigos, tema y apertura desde notificación (10 casos manuales) | `PRUEBAS.md` §5 |
 
 Fallos reales encontrados gracias al E2E y corregidos: rutas de reglas mal interpoladas, texto técnico de errores en la UI, pila de navegación tras crear/unirse a un grupo, cierre de la app al cerrar sesión, código de invitación que perdía letras al escribirse, doble margen superior por los *insets* y el diálogo de permiso de notificaciones repetido.
 
@@ -303,18 +305,18 @@ Fallos reales encontrados gracias al E2E y corregidos: rutas de reglas mal inter
 
 Preparación (antes de la sesión):
 - Emulador o móvil con la app instalada y **dos cuentas** (A, administrador de la app, y B) en el mismo grupo.
-- Una foto en la galería del dispositivo.
+- Permiso de cámara concedido (las pruebas se hacen en el momento con la cámara de la app).
 - Plan B sin red: `.\gradlew.bat installDebug -Pkadai.demo=true` (cuenta `alex@kadai.app` · `kadai123`).
 
 Recorrido (≈ 8 min):
 1. **Login** con A → Inicio: grupos, reto del día con cuenta atrás, actividad.
 2. **Grupo**: detalle, código de invitación, miembros, ranking.
-3. **Reto del día** (botón central) → *Subir mi prueba* → elegir foto → enviada. Mostrar que en el detalle aparece "Prueba enviada".
+3. **Reto del día** (botón central) → *Subir mi prueba* → *Hacer foto* → recortar → *Usar foto* → enviada. Mostrar que en el detalle aparece "Prueba enviada".
 4. Cambiar a B → **Pruebas del grupo** → votar y reaccionar a la prueba de A. Enseñar que **la propia no se puede votar**.
 5. Volver a A → **Avisos** con el voto y la reacción → tocar el aviso abre la prueba.
-6. **Caso límite**: intentar unirse con un código inexistente (mensaje de error); o subir un vídeo de más de 30 s (rechazado con el motivo).
+6. **Caso límite**: intentar unirse con un código inexistente (mensaje de error); o grabar un vídeo: se detiene solo a los 30 s y se recorta antes de enviarlo.
 7. **Cierre**: Perfil → *Administrar catálogo* → *Publicar un reto ahora*: se cierra el anterior y el ranking muestra los puntos (100 + posición + rapidez).
-8. Ajustes → cerrar sesión.
+8. Ajustes → cambiar entre tema claro y oscuro → cerrar sesión.
 
 ## 11. Uso de IA generativa
 
@@ -344,7 +346,7 @@ Las reglas de negocio puras se prueban fácilmente con pytest y quedan separadas
 Firestore sirve la caché local y sincroniza al volver; las acciones que fallan muestran "Sin conexión…" con opción de reintentar.
 
 **¿Cómo cambiaríais Firebase por otro backend?**
-Escribiendo nuevos adaptadores de los 7 puertos de `domain/repository` y cambiando `AppContainer`. Es lo que ya hicimos al pasar de los `Fake` a Firebase.
+Escribiendo nuevos adaptadores de los 8 puertos de `domain/repository` y cambiando `AppContainer`. Es lo que ya hicimos al pasar de los `Fake` a Firebase.
 
 **¿Por qué una copia de la prueba en cada grupo?**
 Porque votos, validez y puntos son independientes por grupo y así las reglas pueden comprobar la membresía con una sola lectura (sección 4.1).
@@ -357,7 +359,7 @@ En su ViewModel, como `StateFlow<UiState>` inmutable; la composable solo lo pint
 
 ## 13. Limitaciones y trabajo futuro
 
-- Captura directa con la cámara (hoy se elige de la galería).
+- Verificar en el servidor que la prueba se capturó con la app (App Check y metadatos firmados): hoy la restricción de cámara solo se aplica en el cliente.
 - Denuncia de contenido y moderación (D-07).
 - Localización completa: ya están en `strings.xml` la marca, la navegación, los componentes compartidos, el inicio de sesión y el inicio (T-12); el resto de pantallas y los mensajes de los ViewModels siguen en Kotlin.
 - App Check para limitar el acceso al backend a la app legítima.

@@ -1,16 +1,17 @@
 # KADAI · Plan y resultados de pruebas
 
-Cómo se ha verificado la aplicación, cómo repetir cada prueba y qué resultado dio. Última ejecución: **14 de diciembre de 2026**, versión de entrega `v1.0.0` (ramas `development` / `master`).
+Cómo se ha verificado la aplicación, cómo repetir cada prueba y qué resultado dio. Última ejecución: **15 de diciembre de 2026**, versión de entrega `v1.1.0`.
 
 ## 1. Resumen de resultados
 
 | Suite | Herramienta | Tests | Resultado |
 |---|---|---|---|
 | Unitarias de la app | JUnit 4 (`testDebugUnitTest`) | 43 | ✅ Todas pasan |
-| Interfaz (Compose) | Compose UI Test en emulador API 36 (`connectedDebugAndroidTest`) | 6 (+1 de plantilla) | ✅ Todas pasan |
-| Reglas de negocio del backend | pytest (`functions/tests/test_kadai_rules.py`) | 10 | ✅ Todas pasan |
+| Interfaz (Compose) | Compose UI Test en emulador API 36 (`connectedDebugAndroidTest`) | 5 (+1 de plantilla) | ✅ Todas pasan |
+| Reglas de negocio del backend | pytest (`functions/tests/test_kadai_rules.py`) | 13 | ✅ Todas pasan |
 | Reglas de seguridad de Firestore | pytest + emulador de Firestore (`functions/tests/test_security_rules.py`) | 10 | ✅ Todas pasan |
-| Recorrido de extremo a extremo | App real contra Firebase Emulator Suite, dos usuarios | 1 recorrido completo (§4) | ✅ Correcto tras las correcciones de §5 |
+| Recorrido de extremo a extremo | App real contra Firebase Emulator Suite, dos usuarios | 1 recorrido completo (§4) | ✅ Correcto tras las correcciones de §6 |
+| Funciones añadidas en 1.1 | Casos manuales en emulador (§5) | 10 casos | ✅ Correctos |
 | Compilación | `assembleDebug` (normal, `-Pkadai.emulators=true`, `-Pkadai.demo=true`) | — | ✅ |
 
 ## 2. Cómo ejecutarlas
@@ -38,7 +39,7 @@ firebase emulators:exec --only firestore --project demo-kadai-rules "functions\v
 | `ScoreRulesTest` | Validez con el 50 % de votos emitidos y sin votos; `P_posicion`, `P_tiempo` y total; casos límite (posición 1, último, minutos parciales) |
 | `ProofRulesTest` | Límites de foto, vídeo y duración (D-08); mensajes de error |
 | `AuthValidationTest` | Correo, contraseña, confirmación y nombre de usuario |
-| `GroupInviteCodesTest` | Normalización (mayúsculas, separadores, tildes), generación desde el nombre y resolución de colisiones |
+| `GroupInviteCodesTest` | Códigos aleatorios de 10 caracteres con mayúsculas, minúsculas y números, sin caracteres ambiguos; independientes del nombre; normalización que conserva mayúsculas/minúsculas; reintentos ante colisiones |
 | `BuildGroupRankingTest` | Orden del ranking incluyendo miembros sin puntos, empates que comparten posición e ids duplicados |
 | `TimePresentationTest` | Cuenta atrás y tiempos relativos |
 | `FakeRepositoriesTest` | Adaptadores en memoria: login, correo duplicado, voto propio rechazado, voto que sustituye al anterior, sustitución de prueba y unión/abandono de grupo |
@@ -55,7 +56,7 @@ firebase emulators:exec --only firestore --project demo-kadai-rules "functions\v
 
 ### 3.3. Backend
 
-`test_kadai_rules.py`: validez, posición nunca negativa, rapidez por minutos completos, orden de resultados por hora de entrega, idempotencia del cálculo, hora de publicación dentro de la ventana 08:00–17:00 de Madrid, siguiente publicación al día siguiente, elección de reto evitando los recientes y rachas.
+`test_kadai_rules.py`: validez, posición nunca negativa, rapidez por minutos completos, orden de resultados por hora de entrega, idempotencia del cálculo, hora de publicación dentro de la ventana 08:00–17:00 de Madrid, siguiente publicación al día siguiente, elección de reto evitando los recientes, rachas, recordatorio solo en las últimas horas y una única vez, mensaje de resultado personalizado y canal de Android asignado a cada tipo de aviso.
 
 `test_security_rules.py`: perfiles solo con sesión; pruebas de grupo solo para miembros; prueba canónica privada; voto permitido a un miembro sobre prueba ajena con reto abierto; voto propio, voto con reto cerrado, voto con id distinto de `{proofId}_{uid}` y voto de no miembros rechazados; perfil ajeno no editable; `scores`, `admins` y `dailyChallenges` no escribibles desde el cliente.
 
@@ -79,9 +80,28 @@ Entorno: emulador Android API 36, app compilada con `-Pkadai.emulators=true` y `
 | 12 | A publica un reto nuevo | El anterior se cierra; ranking: A 203 pts (100 + 10 + 93), B 0 pts | ✅ |
 | 13 | B borra su cuenta | `delete_account`: perfil, foto y cuenta eliminados; el grupo queda con 1 miembro | ✅ |
 
-Las 3 funciones de trigger, `publish_now` y `delete_account` se ejecutaron sin errores en los registros del emulador.
+Las 3 funciones de trigger, `publish_now` y `delete_account` se ejecutaron sin errores en los registros del emulador. El recorrido se hizo con la versión 1.0, cuando el código de invitación se derivaba del nombre del grupo; en 1.1 los códigos son aleatorios y se comprueban en los casos M-05 y M-10.
 
-## 5. Incidencias encontradas y corregidas
+## 5. Casos manuales de las funciones añadidas en 1.1
+
+Entorno: emulador Android API 36 con la compilación de demostración (`-Pkadai.demo=true`) y navegación por gestos.
+
+| ID | Condiciones | Acciones | Resultado esperado | Resultado |
+|---|---|---|---|---|
+| M-01 | Reto abierto, permiso de cámara concedido | *Subir mi prueba* → *Hacer foto* | Se abre la cámara de la app; no existe opción de galería | ✅ |
+| M-02 | Igual, modo vídeo | Grabar más de 30 s | La grabación se detiene sola al llegar a 30 s | ✅ |
+| M-03 | Foto recién hecha | Arrastrar el borde del marco, *Restablecer*, volver a recortar y *Usar foto* | *Restablecer* recupera la foto completa; se guarda solo la zona recortada | ✅ |
+| M-04 | Vídeo recién grabado | Mover el marcador de inicio y *Usar vídeo* | El vídeo resultante contiene solo el tramo elegido (mínimo 1 s) | ✅ tras corregir la incidencia de §6 |
+| M-05 | Administrador del grupo | Invitar → *Generar un código nuevo* | Código de 10 caracteres con mayúsculas, minúsculas y números; el anterior deja de funcionar | ✅ |
+| M-06 | Cualquier pantalla | Ajustes → Apariencia → Claro / Oscuro / Sistema | El tema cambia al instante, también la barra de estado, y se recuerda al reiniciar | ✅ |
+| M-07 | App abierta | Abrir la actividad con los datos de un aviso de resultados | Se abre el ranking del grupo | ✅ |
+| M-08 | App cerrada, sin sesión | Abrir con los datos de un recordatorio e iniciar sesión | Tras el login se abre el reto del día | ✅ |
+| M-09 | Permiso de cámara denegado | Abrir la cámara | Se explica por qué se necesita y se ofrece abrir los ajustes | ✅ |
+| M-10 | Código inexistente | Unirse con un código inventado | Mensaje *No existe ningún grupo con el código …*; la app no se cierra | ✅ |
+
+M-07 y M-08 se lanzan con `adb shell am start` y los mismos extras que envía FCM. **Pendiente:** comprobar la llegada de un push real a la barra de notificaciones en un dispositivo físico con el backend desplegado.
+
+## 6. Incidencias encontradas y corregidas
 
 | Incidencia | Causa | Corrección (commit) |
 |---|---|---|
@@ -95,8 +115,9 @@ Las 3 funciones de trigger, `publish_now` y `delete_account` se ejecutaron sin e
 | El permiso de notificaciones se pedía en cada vuelta a Inicio | Estado guardado dentro de la pantalla | Estado elevado a `KadaiApp` (`fix(app)`) |
 | "1 pruebas guardadas" | Plural fijo | Singular/plural (`fix(ui)`) |
 | La foto de perfil quedaba en Storage al borrar la cuenta | `delete_account` no borraba archivos | `delete_user_files` (`fix(functions)`) |
+| Al recortar un vídeo, arrastrar el marcador de inicio descartaba el vídeo | El marcador queda junto al borde, en la zona del gesto *Atrás* de Android | `systemGestureExclusion()` en el control de recorte (`fix(proofs)`) |
 
-## 6. Cuentas de prueba
+## 7. Cuentas de prueba
 
 Solo existen en el **emulador local** (se pierden al pararlo); no son cuentas del proyecto real.
 
