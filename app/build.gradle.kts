@@ -6,6 +6,7 @@ plugins {
 }
 
 val isDemo = providers.gradleProperty("kadai.demo").orNull == "true"
+val useEmulators = providers.gradleProperty("kadai.emulators").orNull == "true"
 if (!isDemo) apply(plugin = "com.google.gms.google-services")
 
 android {
@@ -21,8 +22,8 @@ android {
         }
         minSdk = 24
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -38,7 +39,7 @@ android {
         buildConfigField(
             "boolean",
             "USE_EMULATORS",
-            (project.findProperty("kadai.emulators") == "true").toString()
+            useEmulators.toString()
         )
     }
 
@@ -46,7 +47,8 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -60,6 +62,13 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+}
+
+// Una distribución siempre debe usar el paquete y el servidor reales.
+androidComponents {
+    beforeVariants(selector().withBuildType("release")) { variant ->
+        if (isDemo || useEmulators) variant.enable = false
     }
 }
 

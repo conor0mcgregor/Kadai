@@ -44,10 +44,8 @@ import com.google.firebase.storage.FirebaseStorage
  * [useFirebase] sale de `BuildConfig.USE_FIREBASE`: `false` permite trabajar sin red
  * con los datos de ejemplo (cuentas de `MockData`, contraseña `kadai123`).
  */
-class AppContainer(
-    context: Context,
-    useFirebase: Boolean = BuildConfig.USE_FIREBASE
-) {
+class AppContainer(context: Context) {
+    private val useFirebase = BuildConfig.USE_FIREBASE
 
     val demoAccounts = if (useFirebase) emptyList() else MockData.users
     val demoPassword = if (useFirebase) "" else MockData.DEMO_PASSWORD

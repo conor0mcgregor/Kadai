@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.Inbox
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
@@ -22,11 +23,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.kadai.BuildConfig
 import com.example.kadai.domain.model.Challenge
 import com.example.kadai.domain.model.ChallengeStatus
 import com.example.kadai.domain.usecase.formatShortDate
@@ -110,9 +115,30 @@ fun AdminChallengesScreen(
                         )
                     }
                 }
+                var confirmPublish by rememberSaveable { mutableStateOf(false) }
+                if (confirmPublish) {
+                    AlertDialog(
+                        onDismissRequest = { confirmPublish = false },
+                        title = { Text("¿Publicar un reto ahora?") },
+                        text = { Text("Se cerrará la votación actual y se publicará un nuevo reto para todos los grupos.") },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                confirmPublish = false
+                                onPublishNow()
+                            }) { Text("Cerrar y publicar") }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { confirmPublish = false }) { Text("Cancelar") }
+                        }
+                    )
+                }
                 KadaiSecondaryButton(
-                    text = if (state.isPublishing) "Publicando…" else "Publicar un reto ahora (demo)",
-                    onClick = onPublishNow,
+                    text = when {
+                        state.isPublishing -> "Publicando…"
+                        BuildConfig.USE_FIREBASE -> "Publicar un reto ahora"
+                        else -> "Publicar un reto ahora (demo)"
+                    },
+                    onClick = { if (BuildConfig.USE_FIREBASE) confirmPublish = true else onPublishNow() },
                     enabled = !state.isPublishing,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
                 )
