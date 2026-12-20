@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -87,6 +89,7 @@ fun LoginRoute(
         onEmailChange = viewModel::onEmailChange,
         onPasswordChange = viewModel::onPasswordChange,
         onLoginClick = viewModel::signIn,
+        onDemoClick = viewModel::signInDemo,
         onGoogleClick = {
             viewModel.onGoogleStarted()
             scope.launch {
@@ -109,7 +112,8 @@ fun LoginScreen(
     onLoginClick: () -> Unit,
     onGoogleClick: () -> Unit,
     onRegisterClick: () -> Unit,
-    onForgotClick: () -> Unit
+    onForgotClick: () -> Unit,
+    onDemoClick: (String) -> Unit = {}
 ) {
     Box(
         modifier = Modifier
@@ -230,27 +234,31 @@ fun LoginScreen(
             ) {
                 HorizontalDivider(modifier = Modifier.weight(1f), color = Border, thickness = 1.dp)
                 Text(
-                    text = stringResource(R.string.login_or_continue_with),
+                    text = if (state.demoAccounts.isEmpty()) stringResource(R.string.login_or_continue_with)
+                    else "Demo sin conexión · elige una cuenta",
                     style = MaterialTheme.typography.labelMedium,
                     color = TextGhost
                 )
                 HorizontalDivider(modifier = Modifier.weight(1f), color = Border, thickness = 1.dp)
             }
             Spacer(modifier = Modifier.height(24.dp))
-            GoogleSignInButton(
-                onClick = onGoogleClick,
-                loading = state.isGoogleLoading,
-                enabled = !state.isLoading
-            )
-
-            if (state.demoHint != null) {
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = state.demoHint,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = TextMuted,
-                    textAlign = TextAlign.Center
+            if (state.demoAccounts.isEmpty()) {
+                GoogleSignInButton(
+                    onClick = onGoogleClick,
+                    loading = state.isGoogleLoading,
+                    enabled = !state.isLoading
                 )
+            } else {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    state.demoAccounts.forEach { (email, name) ->
+                        OutlinedButton(onClick = { onDemoClick(email) }, enabled = !state.isBusy) {
+                            Text(name, color = PurpleSoft)
+                        }
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.weight(1f))
@@ -298,7 +306,7 @@ private fun LoginScreenPreview() {
             state = LoginUiState(
                 email = "alex@kadai.app",
                 error = "El correo o la contraseña no son correctos.",
-                demoHint = "Modo demo: alex@kadai.app · kadai123"
+                demoAccounts = mapOf("alex@kadai.app" to "Alex", "maria@kadai.app" to "María")
             ),
             onEmailChange = {},
             onPasswordChange = {},

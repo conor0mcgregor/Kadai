@@ -7,6 +7,8 @@ import com.example.kadai.domain.model.MembershipStatus
 import com.example.kadai.domain.usecase.buildGroupRanking
 import com.example.kadai.ui.base.KadaiViewModel
 import com.example.kadai.ui.base.userMessage
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
@@ -26,6 +28,7 @@ class RankingViewModel(
     val state = _state.asStateFlow()
 
     private var selectedGroupId: String = initialGroupId
+    private var loadJob: Job? = null
 
     init {
         load()
@@ -41,10 +44,13 @@ class RankingViewModel(
     }
 
     private fun load() {
-        viewModelScope.launch {
-            runCatching { buildState() }
+        loadJob?.cancel()
+        val id = selectedGroupId
+        loadJob = viewModelScope.launch {
+            runCatching { buildState(id) }
                 .onSuccess { _state.value = it }
                 .onFailure { error ->
+                    if (error is CancellationException) throw error
                     _state.update {
                         it.copy(
                             isLoading = false,
@@ -55,9 +61,9 @@ class RankingViewModel(
         }
     }
 
-    private suspend fun buildState(): RankingUiState {
+    private suspend fun buildState(selectedGroupId: String): RankingUiState {
         val groups = groupRepository.observeGroupsForUser(currentUserId).first()
-        val group = groupRepository.getGroup(selectedGroupId)
+        val group = groups.firstOrNull { it.groupId == selectedGroupId }
             ?: error("El grupo ya no está disponible.")
         val memberships = groupRepository.getAllMembershipsForGroup(selectedGroupId)
         val scores = rankingRepository.observeRankingForGroup(selectedGroupId).first()

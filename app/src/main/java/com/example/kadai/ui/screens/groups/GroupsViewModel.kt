@@ -73,7 +73,7 @@ class GroupsViewModel(application: Application) : KadaiViewModel(application) {
                 name = group.name,
                 description = group.description,
                 photoUrl = group.photoUrl,
-                memberCount = groupRepository.getMembershipsForGroup(group.groupId).size,
+                memberCount = group.memberCount,
                 userPoints = rankingRepository.getTotalPointsForUser(currentUserId, group.groupId)
             )
         }

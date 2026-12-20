@@ -1,6 +1,8 @@
 package com.example.kadai.ui.screens.groups
 
 import android.app.Application
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -29,9 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -85,7 +85,6 @@ fun InviteScreen(
     onRegenerate: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
     var feedback by remember { mutableStateOf<String?>(null) }
 
@@ -161,14 +160,17 @@ fun InviteScreen(
 
                 KadaiPrimaryButton(
                     text = "Copiar código",
+                    enabled = !state.isRegenerating && state.inviteCode.isNotBlank(),
                     onClick = {
-                        clipboard.setText(AnnotatedString(state.inviteCode))
+                        context.getSystemService(ClipboardManager::class.java)
+                            .setPrimaryClip(ClipData.newPlainText("Código de invitación", state.inviteCode))
                         feedback = "Código copiado al portapapeles."
                     }
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 KadaiSecondaryButton(
-                    text = "Compartir enlace",
+                    text = "Compartir código",
+                    enabled = !state.isRegenerating && state.inviteCode.isNotBlank(),
                     onClick = {
                         val share = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"

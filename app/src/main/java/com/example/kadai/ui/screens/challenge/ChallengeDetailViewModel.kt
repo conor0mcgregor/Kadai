@@ -152,7 +152,7 @@ class ChallengeDetailViewModel(
         val now = System.currentTimeMillis()
         val relevantProofs = snapshot.groupProofs
             .filter { it.userId in memberIds }
-            .sortedByDescending { it.submittedAt }
+            .sortedByDescending { it.updatedAt }
         val proofItems = relevantProofs.map { proof ->
             proof.toChallengeProofItem(snapshot.votes, snapshot.groupId, now)
         }
@@ -198,7 +198,7 @@ class ChallengeDetailViewModel(
             authorPhotoUrl = author?.photoUrl,
             mediaType = mediaType,
             mediaLocation = displayLocation,
-            submittedAtText = formatRelativeTime(submittedAt, now),
+            submittedAtText = formatRelativeTime(updatedAt, now),
             positiveVotes = proofVotes.count { it.isPositive },
             negativeVotes = proofVotes.count { !it.isPositive },
             userVote = proofVotes.firstOrNull { it.userId == currentUserId }?.isPositive,

@@ -9,6 +9,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -45,28 +46,32 @@ class FavoritesViewModel(application: Application) : KadaiViewModel(application)
     private fun load() {
         job?.cancel()
         job = viewModelScope.launch {
-            proofRepository.observeFavorites(currentUserId)
+            combine(
+                proofRepository.observeFavorites(currentUserId),
+                container.groupRepository.observeGroupsForUser(currentUserId)
+            ) { favorites, groups ->
+                val activeIds = groups.map { it.groupId }.toSet()
+                favorites.mapNotNull { favorite ->
+                    if (favorite.groupId !in activeIds) return@mapNotNull null
+                    val proof = proofRepository.getProof(favorite.proofId, favorite.groupId)
+                        ?: return@mapNotNull null
+                    val author = userRepository.getUser(proof.userId)?.username ?: "Miembro"
+                    ProofGalleryItem(
+                        proofId = proof.proofId,
+                        groupId = favorite.groupId,
+                        mediaType = proof.mediaType,
+                        location = proof.displayLocation,
+                        title = titles.titleOf(proof.dailyChallengeId),
+                        subtitle = author
+                    )
+                }
+            }
                 .catch { failure ->
                     _state.update {
                         it.copy(isLoading = false, error = failure.userMessage("No se pudieron cargar tus favoritos."))
                     }
                 }
-                .collect { favorites ->
-                    // Una prueba que ya no es visible (p. ej. se abandonó el grupo) se omite.
-                    val items = favorites.mapNotNull { favorite ->
-                        val proof = runCatching {
-                            proofRepository.getProof(favorite.proofId, favorite.groupId)
-                        }.getOrNull() ?: return@mapNotNull null
-                        val author = userRepository.getUser(proof.userId)?.username ?: "Miembro"
-                        ProofGalleryItem(
-                            proofId = proof.proofId,
-                            groupId = favorite.groupId,
-                            mediaType = proof.mediaType,
-                            location = proof.displayLocation,
-                            title = titles.titleOf(proof.dailyChallengeId),
-                            subtitle = author
-                        )
-                    }
+                .collect { items ->
                     _state.update {
                         it.copy(
                             isLoading = false,

@@ -30,6 +30,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.kadai.BuildConfig
 import com.example.kadai.ui.components.KadaiBottomNav
 import com.example.kadai.ui.navigation.KadaiNavHost
 import com.example.kadai.ui.navigation.PRE_LOGIN_ROUTES
@@ -83,7 +84,7 @@ fun KadaiApp(
 
     // Se recuerda a nivel de la app: al volver a Inicio no se vuelve a pedir el permiso.
     var notificationPermissionAsked by rememberSaveable { mutableStateOf(false) }
-    if (currentRoute == Routes.HOME) {
+    if (BuildConfig.USE_FIREBASE && currentRoute == Routes.HOME) {
         RequestNotificationPermission(
             alreadyAsked = notificationPermissionAsked,
             onAsked = { notificationPermissionAsked = true }
@@ -124,9 +125,8 @@ fun KadaiApp(
                                 null -> Unit
                                 Routes.CHALLENGE_TODAY -> navController.navigate(target)
                                 else -> navController.navigate(target) {
-                                    popUpTo(Routes.HOME) { saveState = true }
+                                    popUpTo(Routes.HOME)
                                     launchSingleTop = true
-                                    restoreState = true
                                 }
                             }
                         }

@@ -17,6 +17,14 @@ class GroupInviteCodesTest {
     }
 
     @Test
+    fun `lookup tries the exact code first and supports earlier uppercase codes`() {
+        assertEquals(listOf("Ab3dEf9hJk", "AB3DEF9HJK"), inviteCodeLookupCandidates(" Ab3d-Ef9h Jk "))
+        assertEquals(listOf("uni123", "UNI123"), inviteCodeLookupCandidates("uni123"))
+        assertEquals(listOf("UNI123"), inviteCodeLookupCandidates("UNI123"))
+        assertTrue(inviteCodeLookupCandidates("   - ").isEmpty())
+    }
+
+    @Test
     fun `generated codes mix uppercase lowercase and digits`() {
         val random = Random(7)
         repeat(200) {

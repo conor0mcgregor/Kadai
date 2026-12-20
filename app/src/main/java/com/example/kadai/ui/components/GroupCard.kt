@@ -47,7 +47,7 @@ fun GroupCard(
     description: String,
     memberCount: Int,
     userPoints: Int,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -56,7 +56,7 @@ fun GroupCard(
             .clip(RoundedCornerShape(18.dp))
             .background(Surface)
             .border(1.dp, Border, RoundedCornerShape(18.dp))
-            .clickable { onClick() }
+            .then(if (onClick == null) Modifier else Modifier.clickable(onClick = onClick))
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
@@ -124,7 +124,7 @@ fun GroupCard(
             }
         }
 
-        Icon(
+        if (onClick != null) Icon(
             imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
             contentDescription = null,
             tint = TextDisabled,

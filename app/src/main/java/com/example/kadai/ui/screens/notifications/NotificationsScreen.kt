@@ -13,10 +13,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Alarm
+import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.FlashOn
 import androidx.compose.material.icons.outlined.Group
@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material.icons.outlined.TimerOff
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -71,9 +72,11 @@ fun NotificationsRoute(
         state = state,
         onBack = onBack,
         onNotificationClick = { notification ->
-            viewModel.onNotificationClick(notification)
+            viewModel.markAsRead(notification)
             notification.target()?.let(onOpen)
         },
+        onMarkRead = viewModel::markAsRead,
+        onRetryAction = viewModel::retryAction,
         onMarkAllRead = viewModel::markAllAsRead,
         onRetry = viewModel::retry
     )
@@ -85,6 +88,8 @@ fun NotificationsScreen(
     state: NotificationsUiState,
     onBack: (() -> Unit)?,
     onNotificationClick: (Notification) -> Unit,
+    onMarkRead: (Notification) -> Unit,
+    onRetryAction: () -> Unit,
     onMarkAllRead: () -> Unit,
     onRetry: () -> Unit
 ) {
@@ -93,12 +98,31 @@ fun NotificationsScreen(
             .fillMaxSize()
             .background(Background)
     ) {
-        KadaiTopBar(title = "Notificaciones", onBack = onBack) {
-            if (state.unreadCount > 0) {
-                TextButton(onClick = onMarkAllRead) {
-                    Text("Marcar todo como leído", color = PurpleSoft, style = MaterialTheme.typography.labelLarge)
+        KadaiTopBar(title = "Notificaciones", onBack = onBack)
+        if (state.notifications.isNotEmpty()) {
+            Row(
+                modifier = Modifier.padding(horizontal = 20.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = when (state.unreadCount) {
+                        0 -> "Todo leído"
+                        1 -> "1 sin leer"
+                        else -> "${state.unreadCount} sin leer"
+                    },
+                    style = MaterialTheme.typography.labelLarge,
+                    color = TextSecondary,
+                    modifier = Modifier.weight(1f)
+                )
+                if (state.unreadCount > 0 || state.isMarkingAll) {
+                    TextButton(onClick = onMarkAllRead, enabled = !state.isMarkingAll) {
+                        Text(if (state.isMarkingAll) "Marcando…" else "Marcar todo como leído", color = PurpleSoft)
+                    }
                 }
             }
+        }
+        state.actionError?.let {
+            KadaiInlineError(message = it, onRetry = onRetryAction, modifier = Modifier.padding(horizontal = 20.dp))
         }
         when {
             state.isLoading && state.notifications.isEmpty() -> KadaiLoadingState()
@@ -125,12 +149,15 @@ fun NotificationsScreen(
                 item(key = "activity-heading") {
                     KadaiSectionHeader(
                         title = "Actividad reciente",
-                        badge = state.notifications.size.toString(),
                         modifier = Modifier.padding(vertical = 6.dp)
                     )
                 }
                 items(state.notifications, key = { it.notificationId }) { notification ->
-                    NotificationRow(notification, onClick = { onNotificationClick(notification) })
+                    NotificationRow(
+                        notification = notification,
+                        onClick = { onNotificationClick(notification) },
+                        onMarkRead = { onMarkRead(notification) }
+                    )
                 }
             }
         }
@@ -138,7 +165,7 @@ fun NotificationsScreen(
 }
 
 @Composable
-private fun NotificationRow(notification: Notification, onClick: () -> Unit) {
+private fun NotificationRow(notification: Notification, onClick: () -> Unit, onMarkRead: () -> Unit) {
     val unread = notification.readAt == null
     KadaiCard(onClick = onClick) {
         Row(verticalAlignment = Alignment.Top) {
@@ -177,13 +204,9 @@ private fun NotificationRow(notification: Notification, onClick: () -> Unit) {
                 )
             }
             if (unread) {
-                Box(
-                    modifier = Modifier
-                        .padding(start = 8.dp, top = 6.dp)
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(PurpleSoft)
-                )
+                IconButton(onClick = onMarkRead) {
+                    Icon(Icons.Outlined.DoneAll, contentDescription = "Marcar como leído", tint = PurpleSoft)
+                }
             }
         }
     }
@@ -216,6 +239,8 @@ private fun NotificationsPreview() {
             ),
             onBack = null,
             onNotificationClick = {},
+            onMarkRead = {},
+            onRetryAction = {},
             onMarkAllRead = {},
             onRetry = {}
         )

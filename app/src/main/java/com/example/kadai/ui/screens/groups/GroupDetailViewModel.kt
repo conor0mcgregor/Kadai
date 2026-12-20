@@ -9,6 +9,8 @@ import com.example.kadai.domain.usecase.allocateInviteCode
 import com.example.kadai.domain.usecase.buildGroupRanking
 import com.example.kadai.ui.base.KadaiViewModel
 import com.example.kadai.ui.base.userMessage
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
@@ -27,8 +29,11 @@ class GroupDetailViewModel(
     private val _state = MutableStateFlow(GroupDetailUiState(groupId = groupId))
     val state = _state.asStateFlow()
 
-    init {
-        load()
+    private var loadJob: Job? = null
+
+    fun refresh() {
+        val current = _state.value
+        if (!current.isWorking && !current.deletedGroup && !current.leftGroup) load()
     }
 
     fun retry() {
@@ -127,17 +132,20 @@ class GroupDetailViewModel(
     }
 
     private fun load() {
-        viewModelScope.launch {
-            runCatching { buildState() }
-                .onSuccess { _state.value = it }
-                .onFailure { error ->
-                    _state.update {
-                        it.copy(
-                            isLoading = false,
-                            error = error.userMessage("No se pudo cargar el grupo.")
-                        )
-                    }
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            try {
+                val group = buildState()
+                _state.update { current ->
+                    if (current.isWorking || current.leftGroup || current.deletedGroup) current else group
                 }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _state.update {
+                    it.copy(isLoading = false, error = error.userMessage("No se pudo cargar el grupo."))
+                }
+            }
         }
     }
 
@@ -145,12 +153,14 @@ class GroupDetailViewModel(
         val group = groupRepository.getGroup(groupId)
             ?: error("El grupo ya no está disponible.")
         val memberships = groupRepository.getAllMembershipsForGroup(groupId)
-        val myMembership = memberships.firstOrNull { it.userId == currentUserId }
+        val myMembership = memberships.firstOrNull {
+            it.userId == currentUserId && it.status == MembershipStatus.ACTIVE
+        } ?: error("Ya no perteneces a este grupo.")
         val scores = rankingRepository.observeRankingForGroup(groupId).first()
         val pointsByUser = scores.associate { it.userId to it.totalPoints }
 
         val members = memberships.map { membership -> membership.toMemberItem() }
-        val ranking = buildRanking(memberships, pointsByUser)
+        val ranking = buildRanking(members, pointsByUser, group.adminId)
 
         return GroupDetailUiState(
             isLoading = false,
@@ -160,30 +170,20 @@ class GroupDetailViewModel(
             description = group.description,
             photoUrl = group.photoUrl,
             inviteCode = group.inviteCode,
-            isAdmin = myMembership?.role == MemberRole.ADMIN,
+            isAdmin = myMembership.role == MemberRole.ADMIN,
             members = members,
             ranking = ranking,
             memberCount = members.count { !it.isInactive }
         )
     }
 
-    private suspend fun buildRanking(
-        memberships: List<Membership>,
-        pointsByUser: Map<String, Int>
+    private fun buildRanking(
+        members: List<GroupMemberItem>,
+        pointsByUser: Map<String, Int>,
+        adminId: String
     ): List<RankingEntry> {
-        val info = memberships.map { membership ->
-            val member = membership.toMemberItem()
-            RankingInfo(
-                userId = member.userId,
-                displayName = member.displayName,
-                initial = member.initial,
-                isInactive = member.isInactive,
-                isAdmin = membership.role == MemberRole.ADMIN
-            )
-        }
-        val infoByUserId = info.associateBy { it.userId }
-        val orderedIds = info.sortedBy { it.displayName.lowercase() }.map { it.userId }
-
+        val infoByUserId = members.associateBy { it.userId }
+        val orderedIds = members.sortedBy { it.displayName.lowercase() }.map { it.userId }
         return buildGroupRanking(orderedIds, pointsByUser).map { position ->
             val member = infoByUserId.getValue(position.userId)
             RankingEntry(
@@ -194,7 +194,7 @@ class GroupDetailViewModel(
                 points = position.points,
                 isCurrentUser = position.userId == currentUserId,
                 isInactive = member.isInactive,
-                isAdmin = member.isAdmin
+                isAdmin = member.userId == adminId
             )
         }
     }
@@ -211,12 +211,4 @@ class GroupDetailViewModel(
             isInactive = status == MembershipStatus.INACTIVE
         )
     }
-
-    private data class RankingInfo(
-        val userId: String,
-        val displayName: String,
-        val initial: String,
-        val isInactive: Boolean,
-        val isAdmin: Boolean
-    )
 }

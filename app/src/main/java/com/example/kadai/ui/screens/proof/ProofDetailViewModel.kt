@@ -70,7 +70,7 @@ class ProofDetailViewModel(
     }
 
     fun toggleFavorite() {
-        if (resolvedGroupId.isBlank()) return
+        if (state.value.isOwn || resolvedGroupId.isBlank()) return
         runAction("No se pudo actualizar tus favoritos.") {
             proofRepository.toggleFavorite(currentUserId, proofId, resolvedGroupId)
             load()
@@ -131,7 +131,7 @@ class ProofDetailViewModel(
             authorInitial = author?.username?.firstOrNull()?.uppercase() ?: "?",
             mediaType = proof.mediaType,
             storagePath = proof.displayLocation,
-            submittedAtText = formatRelativeTime(proof.submittedAt),
+            submittedAtText = formatRelativeTime(proof.updatedAt),
             isOwn = proof.userId == currentUserId,
             isOpen = daily.status == DailyChallengeStatus.OPEN &&
                 daily.closesAt > System.currentTimeMillis(),
@@ -158,7 +158,7 @@ class ProofDetailViewModel(
     private suspend fun resolveGroup(groups: List<Group>): Group? {
         if (requestedGroupId.isNotBlank()) {
             return groups.firstOrNull { it.groupId == requestedGroupId }
-                ?: groupRepository.getGroup(requestedGroupId)
+                ?: error("Ya no perteneces a este grupo.")
         }
         return groups.firstOrNull { group ->
             proofRepository.getProof(proofId, group.groupId) != null

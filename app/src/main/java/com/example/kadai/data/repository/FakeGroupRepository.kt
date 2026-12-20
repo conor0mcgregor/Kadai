@@ -28,10 +28,15 @@ class FakeGroupRepository : GroupRepository {
     }
 
     override suspend fun getGroup(groupId: String): Group? =
-        groupsState.value.find { it.groupId == groupId }?.withMemberCount(membershipsState.value)
+        groupsState.value.find { it.groupId == groupId && it.status == GroupStatus.ACTIVE }
+            ?.withMemberCount(membershipsState.value)
 
     override suspend fun getMembershipsForUser(userId: String): List<Membership> =
-        membershipsState.value.filter { it.userId == userId && it.status == MembershipStatus.ACTIVE }
+        membershipsState.value.filter {
+            it.userId == userId && it.status == MembershipStatus.ACTIVE && getGroup(it.groupId) != null
+        }
+
+    internal fun activeGroups(): List<Group> = groupsState.value.filter { it.status == GroupStatus.ACTIVE }
 
     override suspend fun getMembershipsForGroup(groupId: String): List<Membership> =
         membershipsState.value.filter { it.groupId == groupId && it.status == MembershipStatus.ACTIVE }
@@ -63,9 +68,13 @@ class FakeGroupRepository : GroupRepository {
     }
 
     override suspend fun addMember(membership: Membership, inviteCode: String) {
-        val group = groupsState.value.find { it.groupId == membership.groupId }
+        val group = getGroup(membership.groupId)
         require(group != null && group.inviteCode == inviteCode) {
             "El código de invitación no es válido."
+        }
+        require(membership.role == MemberRole.MEMBER && membership.status == MembershipStatus.ACTIVE)
+        require(getMembershipsForGroup(membership.groupId).none { it.userId == membership.userId }) {
+            "Ya perteneces a este grupo."
         }
         val withoutDuplicates = membershipsState.value.filterNot {
             it.groupId == membership.groupId && it.userId == membership.userId
@@ -74,6 +83,7 @@ class FakeGroupRepository : GroupRepository {
     }
 
     override suspend fun removeMember(groupId: String, userId: String) {
+        require(getGroup(groupId)?.adminId != userId) { "El administrador no puede abandonar el grupo." }
         val current = membershipsState.value.toMutableList()
         val index = current.indexOfFirst { it.groupId == groupId && it.userId == userId }
         if (index >= 0) {

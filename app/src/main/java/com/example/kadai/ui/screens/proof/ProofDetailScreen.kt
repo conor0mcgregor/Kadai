@@ -104,7 +104,7 @@ fun ProofDetailScreen(
             title = "Prueba",
             onBack = onBack,
             actions = {
-                if (!state.isLoading && state.error == null) {
+                if (!state.isLoading && state.error == null && !state.isOwn && state.groupId.isNotBlank()) {
                     IconButton(onClick = onToggleFavorite) {
                         Icon(
                             imageVector = if (state.isFavorite) Icons.Filled.Bookmark

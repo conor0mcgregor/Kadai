@@ -1,0 +1,21 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="480dp" android:height="360dp"
+    android:viewportWidth="480" android:viewportHeight="360">
+    <path android:pathData="M0,0H480V360H0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="240" android:startY="0" android:endX="240" android:endY="260"
+                android:startColor="#181941" android:endColor="#B4689C" />
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#26EFC7FF" android:pathData="M209,128a89,89 0,1 0,178,0a89,89 0,1 0,-178,0" />
+    <path android:fillColor="#FFF6EE" android:pathData="M239,128a59,59 0,1 0,118,0a59,59 0,1 0,-118,0" />
+    <path android:fillColor="#FFE6BF" android:pathData="M28,45a2,2 0,1 0,4,0a2,2 0,1 0,-4,0M93,127a1,1 0,1 0,2,0a1,1 0,1 0,-2,0M79,64a3,3 0,1 0,6,0a3,3 0,1 0,-6,0M181,112a2,2 0,1 0,4,0a2,2 0,1 0,-4,0M118,89a1,1 0,1 0,2,0a1,1 0,1 0,-2,0M270,43a2,2 0,1 0,4,0a2,2 0,1 0,-4,0M373,96a2,2 0,1 0,4,0a2,2 0,1 0,-4,0M414,114a1,1 0,1 0,2,0a1,1 0,1 0,-2,0M144,171a2,2 0,1 0,4,0a2,2 0,1 0,-4,0M108,130a2,2 0,1 0,4,0a2,2 0,1 0,-4,0M229,73a1,1 0,1 0,2,0a1,1 0,1 0,-2,0" />
+    <path android:fillColor="#BB88BB" android:pathData="M0,205L118,181L253,224L427,167L480,182V360H0Z" />
+    <path android:fillColor="#7F539A" android:pathData="M0,170L117,211L282,226L455,202L480,223V360H0Z" />
+    <path android:fillColor="#402F6D" android:pathData="M0,196L190,255L292,243L409,220L480,185V360H0Z" />
+    <path android:fillColor="#886EC9" android:pathData="M0,250H480V360H0Z" />
+    <path android:fillColor="#EDC6EB" android:pathData="M257,250H333L290,255L331,260L243,264L325,268L263,273L330,279L237,280L291,274L219,269L299,261Z" />
+    <path android:fillColor="#211B4C" android:pathData="M0,232L166,261L0,288ZM480,226L318,256L480,268Z" />
+    <path android:fillColor="#121333" android:pathData="M0,253Q201,357 480,262V360H0ZM53,126l-31,92h13l-31,92h92l-31,-93h13ZM112,189l-21,62h8l-21,62h62l-21,-63h8ZM149,231l-15,43h6l-15,43h43l-15,-43h6ZM441,195l-20,60h8l-20,60h60l-20,-60h8ZM386,234l-16,47h6l-16,47h47l-16,-47h6Z" />
+</vector>

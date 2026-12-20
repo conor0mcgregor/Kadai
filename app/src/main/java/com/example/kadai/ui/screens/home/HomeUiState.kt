@@ -48,6 +48,5 @@ data class HomeUiState(
     val photoUrl: String? = null,
     val groups: List<HomeGroupItem> = emptyList(),
     val challenge: HomeChallengeItem? = null,
-    val activity: List<HomeActivityItem> = emptyList(),
-    val unreadNotifications: Int = 0
+    val activity: List<HomeActivityItem> = emptyList()
 )

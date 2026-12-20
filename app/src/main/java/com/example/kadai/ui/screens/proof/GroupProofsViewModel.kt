@@ -2,6 +2,7 @@ package com.example.kadai.ui.screens.proof
 
 import android.app.Application
 import androidx.lifecycle.viewModelScope
+import com.example.kadai.domain.model.DailyChallenge
 import com.example.kadai.domain.model.DailyChallengeStatus
 import com.example.kadai.domain.model.GroupValidation
 import com.example.kadai.domain.model.Proof
@@ -10,12 +11,14 @@ import com.example.kadai.domain.model.Vote
 import com.example.kadai.domain.usecase.formatRelativeTime
 import com.example.kadai.ui.base.KadaiViewModel
 import com.example.kadai.ui.base.userMessage
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -84,53 +87,42 @@ class GroupProofsViewModel(
         }
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     private fun load() {
         job?.cancel()
         job = viewModelScope.launch {
-            val daily = challengeRepository.getActiveChallenge()
-            val proofsFlow = if (daily == null) flowOf(emptyList()) else {
-                proofRepository.observeGroupProofs(groupId, daily.dailyChallengeId)
-            }
-            combine(proofsFlow, proofRepository.observeVotesForGroup(groupId)) { proofs, votes ->
-                proofs to votes
+            challengeRepository.observeActiveChallenge().flatMapLatest { daily ->
+                val proofs = daily?.let {
+                    proofRepository.observeGroupProofs(groupId, it.dailyChallengeId)
+                } ?: flowOf(emptyList())
+                combine(proofs, proofRepository.observeVotesForGroup(groupId)) { items, votes ->
+                    buildState(daily, items, votes)
+                }
             }.catch { error ->
                 _state.update {
                     it.copy(isLoading = false, error = error.userMessage("No se pudieron cargar las pruebas."))
                 }
-            }.collect { (proofs, votes) ->
-                runCatching { buildState(daily?.dailyChallengeId, proofs, votes) }
-                    .onSuccess { built -> _state.update { built.copy(actionError = it.actionError) } }
-                    .onFailure { error ->
-                        _state.update {
-                            it.copy(
-                                isLoading = false,
-                                error = error.userMessage("No se pudieron cargar las pruebas.")
-                            )
-                        }
-                    }
-            }
+            }.collect { built -> _state.update { built.copy(actionError = it.actionError) } }
         }
     }
 
     private suspend fun buildState(
-        dailyChallengeId: String?,
+        daily: DailyChallenge?,
         proofs: List<Proof>,
         votes: List<Vote>
     ): GroupProofsUiState {
         val group = groupRepository.getGroup(groupId)
             ?: error("El grupo ya no está disponible.")
-        val daily = challengeRepository.getActiveChallenge()
         val challenge = daily?.let { challengeRepository.getChallenge(it.challengeId) }
         val members = groupRepository.getMembershipsForGroup(groupId)
         val memberIds = members.map { it.userId }.toSet()
         val now = System.currentTimeMillis()
         val isOpen = daily?.status == DailyChallengeStatus.OPEN &&
-            daily.closesAt > now &&
-            daily.dailyChallengeId == dailyChallengeId
+            daily.closesAt > now
 
         val relevantProofs = proofs
             .filter { it.userId in memberIds }
-            .sortedBy { it.submittedAt }
+            .sortedBy { it.updatedAt }
 
         val items = relevantProofs.map { proof ->
             val proofVotes = votes.filter { it.proofId == proof.proofId }
@@ -150,7 +142,7 @@ class GroupProofsViewModel(
                 authorInitial = author?.username?.firstOrNull()?.uppercase() ?: "?",
                 mediaType = proof.mediaType,
                 storagePath = proof.displayLocation,
-                submittedAtText = formatRelativeTime(proof.submittedAt, now),
+                submittedAtText = formatRelativeTime(proof.updatedAt, now),
                 positiveVotes = positive,
                 negativeVotes = negative,
                 userVote = proofVotes.firstOrNull { it.userId == currentUserId }?.isPositive,

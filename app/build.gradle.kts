@@ -2,15 +2,23 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.google.services)
+    alias(libs.plugins.google.services) apply false
 }
+
+val isDemo = providers.gradleProperty("kadai.demo").orNull == "true"
+if (!isDemo) apply(plugin = "com.google.gms.google-services")
 
 android {
     namespace = "com.example.kadai"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.example.kadai"
+        applicationId = if (isDemo) "com.example.kadai.demo" else "com.example.kadai"
+        manifestPlaceholders["appLabel"] = if (isDemo) "Kadai Demo" else "@string/app_name"
+        if (isDemo) {
+            // GoogleSignIn se compila, pero no se ofrece ni se configura en la demo.
+            resValue("string", "default_web_client_id", "")
+        }
         minSdk = 24
         targetSdk = 36
         versionCode = 2
@@ -23,7 +31,7 @@ android {
         buildConfigField(
             "boolean",
             "USE_FIREBASE",
-            (project.findProperty("kadai.demo") != "true").toString()
+            (!isDemo).toString()
         )
         // `-Pkadai.emulators=true` conecta la app al Firebase Emulator Suite local
         // (pruebas de extremo a extremo sin tocar el proyecto real).
@@ -33,6 +41,8 @@ android {
             (project.findProperty("kadai.emulators") == "true").toString()
         )
     }
+
+    if (isDemo) sourceSets["main"].res.srcDir("src/demo/res")
 
     buildTypes {
         release {

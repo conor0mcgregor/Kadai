@@ -108,7 +108,9 @@ functions/  Cloud Functions en Python: publicación, cierre, puntos, notificacio
 |---|---|---|
 | Normal (APK conectada a Firebase) | `.\gradlew.bat assembleDebug` / `installDebug` | Firebase real (`kodai-pamn`) |
 | Emuladores | `.\gradlew.bat installDebug "-Pkadai.emulators=true"` | Firebase Emulator Suite en el PC (`10.0.2.2`) |
-| Demo sin red | `.\gradlew.bat installDebug "-Pkadai.demo=true"` | Datos en memoria (`alex@kadai.app` · `kadai123`) |
+| Demo sin red | `.\gradlew.bat installDebug "-Pkadai.demo=true"` | [Kadai Demo](documentacion/DEMO.md) · cinco cuentas locales con acceso directo |
+
+La demo se instala como **Kadai Demo** (`com.example.kadai.demo`). Pulsa **Alex** en el inicio de sesión y prueba **Grupos → Unirse** con `Mu6cXe3pRf`. Consulta el [guion y las cuentas](documentacion/DEMO.md).
 
 *(En PowerShell, los flags con punto como `"-Pkadai.demo=true"` deben ir entre comillas.)*
 
@@ -170,3 +172,5 @@ La versión entregada es la etiqueta **`v1.1.0`** sobre la rama `master` (`versi
 ## Uso de IA generativa
 
 Se ha utilizado IA generativa (Claude Code y Gemini en el entorno de desarrollo) como apoyo en la integración de ramas, la implementación de los adaptadores de Firebase, las Cloud Functions, las reglas de seguridad, la actualización de pruebas, la depuración y la documentación. Todo el código y la documentación generada han sido revisados manualmente, compilados y verificados mediante las suites automáticas (unitarias, Compose UI y emulador de Firestore) y el recorrido en emulador. El detalle está en [`documentacion/DEFENSA.md`](documentacion/DEFENSA.md#11-uso-de-ia-generativa).
+
+En la revisión de la demo se utilizó Codex para diagnosticar las invitaciones, corregir la lectura de avisos y preparar datos de prueba. El [guion de demostración](documentacion/DEMO.md) recoge los casos que se pueden repetir en el dispositivo.

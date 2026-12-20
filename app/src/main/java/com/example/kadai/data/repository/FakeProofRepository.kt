@@ -1,35 +1,35 @@
 package com.example.kadai.data.repository
 
 import com.example.kadai.data.mock.MockData
+import com.example.kadai.domain.model.DailyChallenge
 import com.example.kadai.domain.model.Favorite
 import com.example.kadai.domain.model.GroupValidation
 import com.example.kadai.domain.model.MediaType
-import com.example.kadai.domain.model.MembershipStatus
 import com.example.kadai.domain.model.Proof
 import com.example.kadai.domain.model.Reaction
 import com.example.kadai.domain.model.ReactionType
+import com.example.kadai.domain.model.Score
+import com.example.kadai.domain.model.ValidationStatus
 import com.example.kadai.domain.model.Vote
+import com.example.kadai.domain.usecase.ClosingProof
+import com.example.kadai.domain.usecase.calculateGroupResults
 import com.example.kadai.domain.repository.ProofRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
-/**
- * Pruebas en memoria. Una prueba se considera compartida con un grupo cuando su autor
- * es miembro activo de él (en Firebase se replica explícitamente al entregarla).
- */
-class FakeProofRepository(
-    private val memberIdsOf: suspend (groupId: String) -> Set<String> = { groupId ->
-        MockData.memberships
-            .filter { it.groupId == groupId && it.status == MembershipStatus.ACTIVE }
-            .map { it.userId }
-            .toSet()
-    }
-) : ProofRepository {
-
+/** Conserva los grupos de cada entrega, igual que las copias de Firestore. */
+class FakeProofRepository : ProofRepository {
     private val proofsState = MutableStateFlow(MockData.proofs)
     private val votesState = MutableStateFlow(MockData.votes)
-    private val validationsState = MutableStateFlow(MockData.groupValidations)
+    private val sharedWith = MockData.proofs.associate { proof ->
+        proof.proofId to MockData.memberships.filter { it.userId == proof.userId }.map { it.groupId }
+    }.toMutableMap()
+    private val validations = mutableMapOf<Pair<String, String>, GroupValidation>()
+    private var openDailyId = MockData.activeChallenge.dailyChallengeId
+
+    private fun Proof.isSharedWith(groupId: String) = groupId in sharedWith[proofId].orEmpty()
+
     /** Reacciones indexadas por grupo, porque cada grupo reacciona por separado. */
     private val reactionsState = MutableStateFlow(
         MockData.reactions.map { "group_pandilla" to it }
@@ -43,8 +43,7 @@ class FakeProofRepository(
 
     override fun observeGroupProofs(groupId: String, dailyChallengeId: String): Flow<List<Proof>> =
         proofsState.map { list ->
-            val members = memberIdsOf(groupId)
-            list.filter { it.dailyChallengeId == dailyChallengeId && it.userId in members }
+            list.filter { it.dailyChallengeId == dailyChallengeId && it.isSharedWith(groupId) }
         }
 
     override fun observeProofsByUser(userId: String): Flow<List<Proof>> =
@@ -53,14 +52,13 @@ class FakeProofRepository(
         }
 
     override suspend fun getUserProofsInGroup(userId: String, groupId: String): List<Proof> {
-        if (userId !in memberIdsOf(groupId)) return emptyList()
-        return proofsState.value.filter { it.userId == userId }.sortedByDescending { it.updatedAt }
+        return proofsState.value.filter { it.userId == userId && it.isSharedWith(groupId) }.sortedByDescending { it.updatedAt }
     }
 
     override suspend fun getProof(proofId: String, groupId: String?): Proof? {
         val proof = proofsState.value.find { it.proofId == proofId } ?: return null
         if (groupId.isNullOrBlank()) return proof
-        return proof.takeIf { it.userId in memberIdsOf(groupId) }
+        return proof.takeIf { it.isSharedWith(groupId) }
     }
 
     override suspend fun submitProof(
@@ -70,6 +68,7 @@ class FakeProofRepository(
         localLocation: String,
         groupIds: List<String>
     ): Proof {
+        require(dailyChallengeId == openDailyId) { "El reto ya se ha cerrado." }
         val now = System.currentTimeMillis()
         val proofId = "${dailyChallengeId}_$userId"
         val existing = proofsState.value.find {
@@ -85,6 +84,7 @@ class FakeProofRepository(
             updatedAt = now,
             mediaUrl = localLocation
         )
+        sharedWith[proof.proofId] = groupIds.toList()
         proofsState.value = proofsState.value.filterNot { it.proofId == proof.proofId } + proof
         return proof
     }
@@ -97,7 +97,10 @@ class FakeProofRepository(
 
     override suspend fun castVote(vote: Vote) {
         val proof = proofsState.value.find { it.proofId == vote.proofId }
-        require(proof?.userId != vote.userId) { "No puedes votar tu propia prueba." }
+            ?: error("No se encontró la prueba.")
+        require(proof.dailyChallengeId == openDailyId) { "La votación ya se ha cerrado." }
+        require(proof.userId != vote.userId) { "No puedes votar tu propia prueba." }
+        require(proof.isSharedWith(vote.groupId)) { "La prueba no está en este grupo." }
         votesState.value = votesState.value.filterNot {
             it.proofId == vote.proofId && it.groupId == vote.groupId && it.userId == vote.userId
         } + vote
@@ -152,5 +155,33 @@ class FakeProofRepository(
     }
 
     override suspend fun getValidationForGroup(proofId: String, groupId: String): GroupValidation? =
-        validationsState.value.find { it.proofId == proofId && it.groupId == groupId }
+        validations[proofId to groupId]
+
+    internal fun openChallenge(id: String) {
+        openDailyId = id
+    }
+
+    internal fun closeForGroup(daily: DailyChallenge, groupId: String, members: Set<String>): List<Score> {
+        val votes = votesState.value.filter { it.groupId == groupId }.groupBy { it.proofId }
+        val submissions = proofsState.value.filter {
+            it.dailyChallengeId == daily.dailyChallengeId && it.userId in members && it.isSharedWith(groupId)
+        }.map { proof ->
+            val received = votes[proof.proofId].orEmpty()
+            val positive = received.count { it.isPositive }
+            ClosingProof(proof.proofId, proof.userId, proof.updatedAt, positive, received.size - positive)
+        }
+        val results = calculateGroupResults(submissions, members.size, daily.publishedAt)
+        val byId = submissions.associateBy { it.proofId }
+        return results.map { result ->
+            val proof = byId.getValue(result.proofId)
+            validations[proof.proofId to groupId] = GroupValidation(
+                proof.proofId, groupId, ValidationStatus.CLOSED, proof.positiveVotes,
+                proof.negativeVotes, result.isValid, daily.closesAt
+            )
+            Score(
+                groupId, result.userId, daily.dailyChallengeId, result.completionPoints,
+                result.positionPoints, result.speedPoints, result.totalPoints, daily.closesAt
+            )
+        }
+    }
 }

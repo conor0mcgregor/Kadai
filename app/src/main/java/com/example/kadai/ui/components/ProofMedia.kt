@@ -1,5 +1,6 @@
 package com.example.kadai.ui.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +29,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -72,7 +74,7 @@ fun ProofMedia(
     contentScale: ContentScale = ContentScale.Crop,
     playable: Boolean = false
 ) {
-    val loadable = isLoadable(storagePath)
+    val localImage = localDrawableId(storagePath)
 
     Box(
         modifier = modifier
@@ -81,7 +83,13 @@ fun ProofMedia(
         contentAlignment = Alignment.Center
     ) {
         when {
-            !loadable -> PlaceholderMedia(mediaType = mediaType, storagePath = storagePath)
+            localImage != 0 -> Image(
+                painter = painterResource(localImage),
+                contentDescription = "Imagen de la prueba",
+                contentScale = contentScale,
+                modifier = Modifier.fillMaxSize()
+            )
+            !isLoadable(storagePath) -> PlaceholderMedia(mediaType = mediaType, storagePath = storagePath)
             mediaType == MediaType.PHOTO -> AsyncImage(
                 model = storagePath,
                 contentDescription = "Fotografía de la prueba",
@@ -198,6 +206,10 @@ fun ProofThumbnail(
     mediaType: MediaType,
     modifier: Modifier = Modifier
 ) {
+    if (mediaType == MediaType.PHOTO && (isLoadable(storagePath) || localDrawableId(storagePath) != 0)) {
+        ProofMedia(storagePath, mediaType, modifier = modifier.size(52.dp))
+        return
+    }
     Row(
         modifier = modifier
             .size(52.dp)

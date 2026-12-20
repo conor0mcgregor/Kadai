@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -70,6 +71,11 @@ fun JoinGroupScreen(
     onJoin: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val focusManager = LocalFocusManager.current
+    val search = {
+        focusManager.clearFocus()
+        onSearch()
+    }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -91,7 +97,7 @@ fun JoinGroupScreen(
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Pídele a un miembro del grupo su código de invitación. Escríbelo tal cual: distingue mayúsculas y minúsculas.",
+                text = "Pega la invitación o escribe el código respetando las mayúsculas y minúsculas.",
                 style = MaterialTheme.typography.bodySmall,
                 color = TextDisabled
             )
@@ -111,13 +117,14 @@ fun JoinGroupScreen(
                     keyboardType = KeyboardType.Ascii,
                     imeAction = ImeAction.Search
                 ),
-                keyboardActions = KeyboardActions(onSearch = { onSearch() })
+                keyboardActions = KeyboardActions(onSearch = { search() })
             )
             Spacer(modifier = Modifier.height(14.dp))
 
             KadaiPrimaryButton(
                 text = if (state.isSearching) "Buscando…" else "Buscar grupo",
-                onClick = onSearch,
+                onClick = search,
+                enabled = !state.isJoining,
                 loading = state.isSearching
             )
 
@@ -135,7 +142,7 @@ fun JoinGroupScreen(
                     description = found.description,
                     memberCount = found.memberCount,
                     userPoints = 0,
-                    onClick = {}
+                    onClick = null
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 state.joinError?.let { message ->

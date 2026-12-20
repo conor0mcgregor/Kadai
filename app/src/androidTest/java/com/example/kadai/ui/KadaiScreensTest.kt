@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.kadai.domain.model.MediaType
 import com.example.kadai.ui.components.KadaiBottomNav
@@ -53,7 +54,7 @@ class KadaiScreensTest {
 
         compose.onNodeWithText("El correo o la contraseña no son correctos.").assertIsDisplayed()
         compose.onNodeWithText("Iniciar sesión").performClick()
-        compose.onNodeWithText("Regístrate", substring = true).performClick()
+        compose.onNodeWithText("Regístrate", substring = true).performScrollTo().assertIsDisplayed().performClick()
 
         assertEquals(1, loginClicks)
         assertEquals(1, registerClicks)
