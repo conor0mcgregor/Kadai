@@ -16,11 +16,15 @@ import com.google.firebase.auth.userProfileChangeRequest
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.functions.FirebaseFunctions
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Adaptador de [AuthRepository] sobre Firebase Authentication.
@@ -45,14 +49,13 @@ class FirebaseAuthRepository(
     }.distinctUntilChanged()
 
     override suspend fun signIn(email: String, password: String) = mapErrors {
-        auth.signInWithEmailAndPassword(email.trim(), password).await()
-        Unit
+        val user = requireNotNull(auth.signInWithEmailAndPassword(email.trim(), password).await().user)
+        ensureProfile(user)
     }
 
     override suspend fun signUp(username: String, email: String, password: String): String = mapErrors {
         val user = requireNotNull(auth.createUserWithEmailAndPassword(email.trim(), password).await().user)
-        user.updateProfile(userProfileChangeRequest { displayName = username.trim() }).await()
-        createProfile(user.uid, username.trim(), photoUrl = null)
+        ensureProfile(user, username.trim())
         user.uid
     }
 
@@ -68,7 +71,7 @@ class FirebaseAuthRepository(
     }
 
     override suspend fun signOut() {
-        currentUserId?.let { uid -> runCatching { beforeSignOut(uid) } }
+        unregisterDevice()
         auth.signOut()
     }
 
@@ -78,36 +81,53 @@ class FirebaseAuthRepository(
      * (conservando el historial de los grupos, RF-26) y borra la cuenta de Auth.
      */
     override suspend fun deleteAccount() = mapErrors {
-        currentUserId?.let { uid -> runCatching { beforeSignOut(uid) } }
+        unregisterDevice()
         functions.getHttpsCallable("delete_account").call().await()
         auth.signOut()
     }
 
-    /** Crea el perfil si el usuario de Google entra por primera vez. */
-    private suspend fun ensureProfile(user: FirebaseUser) {
-        val profile = firestore.collection(Fs.USERS).document(user.uid).get().await()
-        if (profile.exists()) return
-        val name = user.displayName?.trim().orEmpty()
+    private suspend fun unregisterDevice() {
+        val uid = currentUserId ?: return
+        // Sin red, una escritura de Firestore puede quedar pendiente indefinidamente.
+        withTimeoutOrNull(3_000L) { beforeSignOut(uid) }
+    }
+
+    /** Recupera también los registros interrumpidos entre Auth y la creación del perfil. */
+    private suspend fun ensureProfile(user: FirebaseUser, username: String? = null) {
+        val profile = firestore.collection(Fs.USERS).document(user.uid)
+        val name = username ?: user.displayName?.trim().orEmpty()
             .ifBlank { user.email?.substringBefore('@').orEmpty() }
             .take(MAX_USERNAME_LENGTH)
             .padEnd(MIN_USERNAME_LENGTH, '_')
-        createProfile(user.uid, name, user.photoUrl?.toString())
-    }
-
-    private suspend fun createProfile(uid: String, username: String, photoUrl: String?) {
-        firestore.collection(Fs.USERS).document(uid).set(
-            mapOf(
-                "username" to username,
-                "photoUrl" to photoUrl,
-                "createdAt" to FieldValue.serverTimestamp(),
-                "streak" to 0
-            )
-        ).await()
+        try {
+            if (username != null) {
+                user.updateProfile(userProfileChangeRequest { displayName = username }).await()
+            }
+            firestore.runTransaction { transaction ->
+                if (!transaction.get(profile).exists()) {
+                    transaction.set(
+                        profile,
+                        mapOf(
+                            "username" to name,
+                            "photoUrl" to user.photoUrl?.toString(),
+                            "createdAt" to FieldValue.serverTimestamp(),
+                            "streak" to 0
+                        )
+                    )
+                }
+                Unit
+            }.await()
+        } catch (error: Exception) {
+            if (currentUserId == user.uid) withContext(NonCancellable) { signOut() }
+            throw error
+        }
     }
 
     private inline fun <T> mapErrors(block: () -> T): T =
         try {
             block()
+        } catch (error: CancellationException) {
+            throw error
         } catch (error: AuthException) {
             throw error
         } catch (error: Exception) {

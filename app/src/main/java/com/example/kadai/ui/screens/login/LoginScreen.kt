@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -67,6 +68,7 @@ import com.example.kadai.ui.theme.TextDisabled
 import com.example.kadai.ui.theme.TextGhost
 import com.example.kadai.ui.theme.TextMuted
 import com.example.kadai.ui.theme.TextPrimary
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @Composable
@@ -93,9 +95,12 @@ fun LoginRoute(
         onGoogleClick = {
             viewModel.onGoogleStarted()
             scope.launch {
-                runCatching { requestGoogleIdToken(context) }
-                    .onSuccess(viewModel::onGoogleToken)
-                    .onFailure(viewModel::onGoogleFailed)
+                try {
+                    viewModel.onGoogleToken(requestGoogleIdToken(context))
+                } catch (error: Exception) {
+                    viewModel.onGoogleFailed(error)
+                    if (error is CancellationException) throw error
+                }
             }
         },
         onRegisterClick = onRegisterClick,
@@ -104,6 +109,7 @@ fun LoginRoute(
 }
 
 /** Pantalla de inicio de sesión (P-02). Sin lógica: todo llega por estado y callbacks. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LoginScreen(
     state: LoginUiState,

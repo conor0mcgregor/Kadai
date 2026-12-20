@@ -37,6 +37,7 @@ class KadaiScreensTest {
     @Test
     fun login_showsErrorAndForwardsActions() {
         var loginClicks = 0
+        var googleClicks = 0
         var registerClicks = 0
         compose.setContent {
             KadaiTheme {
@@ -45,7 +46,7 @@ class KadaiScreensTest {
                     onEmailChange = {},
                     onPasswordChange = {},
                     onLoginClick = { loginClicks++ },
-                    onGoogleClick = {},
+                    onGoogleClick = { googleClicks++ },
                     onRegisterClick = { registerClicks++ },
                     onForgotClick = {}
                 )
@@ -54,9 +55,11 @@ class KadaiScreensTest {
 
         compose.onNodeWithText("El correo o la contraseña no son correctos.").assertIsDisplayed()
         compose.onNodeWithText("Iniciar sesión").performClick()
+        compose.onNodeWithText("Continuar con Google").performScrollTo().assertIsDisplayed().performClick()
         compose.onNodeWithText("Regístrate", substring = true).performScrollTo().assertIsDisplayed().performClick()
 
         assertEquals(1, loginClicks)
+        assertEquals(1, googleClicks)
         assertEquals(1, registerClicks)
     }
 

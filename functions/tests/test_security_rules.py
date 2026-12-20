@@ -32,14 +32,14 @@ def _b64(data: dict) -> str:
     return base64.urlsafe_b64encode(json.dumps(data).encode()).decode().rstrip("=")
 
 
-def auth(uid):
+def auth(uid, provider="password"):
     if uid is None:
         return {}
     if uid == "owner":  # Omite las reglas: solo para preparar datos.
         return {"Authorization": "Bearer owner"}
     payload = {
         "sub": uid, "user_id": uid, "aud": PROJECT, "iss": f"https://securetoken.google.com/{PROJECT}",
-        "iat": 1, "exp": 9999999999, "auth_time": 1, "firebase": {"sign_in_provider": "password"},
+        "iat": 1, "exp": 9999999999, "auth_time": 1, "firebase": {"sign_in_provider": provider},
     }
     return {"Authorization": f"Bearer {_b64({'alg': 'none', 'typ': 'JWT'})}.{_b64(payload)}."}
 
@@ -68,14 +68,14 @@ def get(path, uid):
     return requests.get(f"{BASE}/{path}", headers=auth(uid))
 
 
-def create_with_server_time(path, data, time_fields, uid):
+def create_with_server_time(path, data, time_fields, uid, provider="password"):
     """Crea un documento con marcas de tiempo del servidor, como hace el SDK."""
     write = {
         "update": {"name": f"{DB}/documents/{path}", "fields": fields(data)},
         "updateTransforms": [{"fieldPath": f, "setToServerValue": "REQUEST_TIME"} for f in time_fields],
         "currentDocument": {"exists": False},
     }
-    return requests.post(f"http://{HOST}/v1/{DB}/documents:commit", json={"writes": [write]}, headers=auth(uid))
+    return requests.post(f"{BASE}:commit", json={"writes": [write]}, headers=auth(uid, provider))
 
 
 def vote(proof_id, uid, vote_id=None):
@@ -137,6 +137,17 @@ def test_non_members_cannot_vote():
 
 def test_users_cannot_edit_someone_elses_profile():
     assert put("users/alice", {"username": "Hacked"}, uid="bob").status_code == 403
+
+
+@pytest.mark.parametrize("provider, photo", [("password", None), ("google.com", "https://example.org/avatar.jpg")])
+def test_first_login_creates_only_own_public_profile(provider, photo):
+    profile = {"username": "María", "photoUrl": photo, "streak": 0}
+    assert create_with_server_time("users/carol", profile, ["createdAt"], "bob", provider).status_code == 403
+    assert create_with_server_time("users/bob", profile, ["createdAt"], "bob", provider).status_code == 200
+    stored = get("users/bob", "bob").json()["fields"]
+    assert stored["username"] == value("María")
+    assert "timestampValue" in stored["createdAt"]
+    assert "email" not in stored
 
 
 def test_only_the_backend_writes_scores_admins_and_dailies():

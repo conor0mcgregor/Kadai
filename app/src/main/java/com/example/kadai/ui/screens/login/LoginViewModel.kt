@@ -2,8 +2,6 @@ package com.example.kadai.ui.screens.login
 
 import android.app.Application
 import androidx.lifecycle.viewModelScope
-import com.example.kadai.domain.model.AuthError
-import com.example.kadai.domain.model.AuthException
 import com.example.kadai.domain.usecase.emailError
 import com.example.kadai.domain.usecase.passwordError
 import com.example.kadai.ui.base.KadaiViewModel
@@ -70,12 +68,6 @@ class LoginViewModel(application: Application) : KadaiViewModel(application) {
     }
 
     fun onGoogleFailed(error: Throwable) {
-        val cancelled = (error as? AuthException)?.reason == AuthError.CANCELLED
-        _state.update {
-            it.copy(
-                isGoogleLoading = false,
-                error = if (cancelled) null else error.toAuthMessage()
-            )
-        }
+        _state.update { it.copy(isGoogleLoading = false, error = error.toGoogleSignInMessage()) }
     }
 }
