@@ -2,7 +2,7 @@
 
 Aplicación Android nativa para organizar **retos diarios entre grupos privados de amigos**. Cada día se publica un reto global a una hora aleatoria; los miembros suben una foto o un vídeo como prueba, el grupo vota si la prueba es válida y se calcula una puntuación que alimenta un **ranking acumulativo por grupo**.
 
-Proyecto final de *Programación de Aplicaciones Móviles Nativas* (PAMN), ULPGC — **Grupo 24** (`v1.1.0`).
+Proyecto final de *Programación de Aplicaciones Móviles Nativas* (PAMN), ULPGC — **Grupo 24** · versión 1.2.
 
 ## Autores y organización del equipo
 
@@ -108,9 +108,30 @@ functions/  Cloud Functions en Python: publicación, cierre, puntos, notificacio
 |---|---|---|
 | Normal (APK conectada a Firebase) | `.\gradlew.bat assembleDebug` / `installDebug` | Firebase real (`kodai-pamn`) |
 | Emuladores | `.\gradlew.bat installDebug "-Pkadai.emulators=true"` | Firebase Emulator Suite en el PC (`10.0.2.2`) |
-| Demo sin red | `.\gradlew.bat installDebug "-Pkadai.demo=true"` | Datos en memoria (`alex@kadai.app` · `kadai123`) |
+| Demo sin red | `.\gradlew.bat installDebug "-Pkadai.demo=true"` | [Kadai Demo](documentacion/DEMO.md) · cinco cuentas locales con acceso directo |
+
+La demo se instala como **Kadai Demo** (`com.example.kadai.demo`). Pulsa **Alex** en el inicio de sesión y prueba **Grupos → Unirse** con `Mu6cXe3pRf`. Consulta el [guion y las cuentas](documentacion/DEMO.md).
 
 *(En PowerShell, los flags con punto como `"-Pkadai.demo=true"` deben ir entre comillas.)*
+
+### Preparar la distribución de Kadai 1.2
+
+El paquete conectado es `com.example.kadai` (`versionCode` 3). Usa **Continuar con Google** o correo y contraseña. El primer acceso crea el perfil. Los accesos posteriores conservan el nombre, la foto y la racha. La demo tiene usuarios locales y no abre el selector de cuentas.
+
+Con JDK 21, ejecuta desde la raíz del proyecto.
+
+```powershell
+.\gradlew.bat testDebugUnitTest assembleDebug lintRelease bundleRelease --console=plain
+```
+
+La variante `release` aplica R8, exige conexiones cifradas y queda deshabilitada al activar la demo o los emuladores. El archivo `app/build/outputs/bundle/release/app-release.aab` se genera **sin firmar**. Antes de distribuirlo en Google Play, completa estos pasos.
+
+1. Genera el paquete firmado desde Android Studio con la clave de subida del equipo. Mantén el almacén de claves y las contraseñas fuera de Git.
+2. En la configuración de Firebase para la app Android, registra la huella SHA-1 del certificado que firma las instalaciones. Con Play App Signing, usa el certificado de firma de la aplicación que muestra Play Console. Para probar una APK local, registra también la huella de su certificado si es distinta.
+3. Comprueba en Firebase Authentication que Google esté habilitado y descarga el `google-services.json` actualizado si cambia la configuración OAuth. Recompila y verifica en una pista interna el acceso, la cancelación, el cierre y el cambio de cuenta. Prueba invitaciones y avisos entre dos usuarios reales.
+4. Revisa la ficha, los permisos, la declaración de datos y la política de privacidad antes del envío. Conserva el `mapping.txt` de la compilación distribuida para interpretar informes de errores.
+
+Consulta las guías de [autenticación de Google con Firebase](https://firebase.google.com/docs/auth/android/google-signin) y [firma de aplicaciones Android](https://developer.android.com/studio/publish/app-signing).
 
 ### Backend (opcional, ya desplegado)
 
@@ -146,7 +167,7 @@ Inventario completo de pruebas y recorrido manual de extremo a extremo: [`docume
 
 ## Versión entregada
 
-La versión entregada es la etiqueta **`v1.1.0`** sobre la rama `master` (`versionName` 1.1, `versionCode` 2). La versión anterior, `v1.0.0`, se conserva como referencia.
+La entrega académica corresponde a la etiqueta **`v1.1.0`** sobre la rama `master` (`versionName` 1.1, `versionCode` 2). La versión anterior, `v1.0.0`, se conserva como referencia.
 
 ## Servicios, recursos y licencias
 
@@ -170,3 +191,5 @@ La versión entregada es la etiqueta **`v1.1.0`** sobre la rama `master` (`versi
 ## Uso de IA generativa
 
 Se ha utilizado IA generativa (Claude Code y Gemini en el entorno de desarrollo) como apoyo en la integración de ramas, la implementación de los adaptadores de Firebase, las Cloud Functions, las reglas de seguridad, la actualización de pruebas, la depuración y la documentación. Todo el código y la documentación generada han sido revisados manualmente, compilados y verificados mediante las suites automáticas (unitarias, Compose UI y emulador de Firestore) y el recorrido en emulador. El detalle está en [`documentacion/DEFENSA.md`](documentacion/DEFENSA.md#11-uso-de-ia-generativa).
+
+En la revisión de la demo se utilizó Codex para diagnosticar las invitaciones, corregir la lectura de avisos y preparar datos de prueba. El [guion de demostración](documentacion/DEMO.md) recoge los casos que se pueden repetir en el dispositivo.

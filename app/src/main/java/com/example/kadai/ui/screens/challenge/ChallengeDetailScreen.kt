@@ -88,7 +88,7 @@ fun ChallengeDetailRoute(
     onSubmitProof: (dailyChallengeId: String) -> Unit,
     onProposeChallenge: () -> Unit,
     onViewHistory: (groupId: String) -> Unit,
-    onViewMyProof: (proofId: String) -> Unit
+    onOpenProof: (proofId: String, groupId: String) -> Unit
 ) {
     val application = androidx.compose.ui.platform.LocalContext.current.applicationContext as Application
     val viewModel: ChallengeDetailViewModel = viewModel(
@@ -106,7 +106,11 @@ fun ChallengeDetailRoute(
         onClearActionError = viewModel::clearActionError,
         onProposeChallenge = onProposeChallenge,
         onViewHistory = onViewHistory,
-        onViewMyProof = onViewMyProof,
+        onViewMyProof = { proofId ->
+            // Una entrega anterior al alta en el grupo solo está en los grupos originales.
+            val shared = state.proofs.any { it.proofId == proofId }
+            onOpenProof(proofId, if (shared) state.primaryGroupId.orEmpty() else "")
+        },
         onRetry = viewModel::retry
     )
 }
@@ -244,6 +248,7 @@ private fun ChallengeDetailContent(
             else -> items(state.proofs, key = { it.proofId }) { item ->
                 ChallengeProofCard(
                     item = item,
+                    onOpen = { onViewMyProof(item.proofId) },
                     votingEnabled = isOpen,
                     showVoteHint = isOpen && item.proofId == firstPendingProof,
                     onVote = { positive -> onVote(item, positive) },
@@ -416,6 +421,7 @@ private fun GroupSelector(
 
 @Composable
 private fun ChallengeProofCard(
+    onOpen: () -> Unit,
     item: ChallengeProofItem,
     votingEnabled: Boolean,
     showVoteHint: Boolean,
@@ -468,6 +474,7 @@ private fun ChallengeProofCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(230.dp)
+                .clickable(onClickLabel = "Abrir prueba", onClick = onOpen)
         )
 
         if (item.isOwn) {

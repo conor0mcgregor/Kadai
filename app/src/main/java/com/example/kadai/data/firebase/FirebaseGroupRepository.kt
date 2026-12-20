@@ -43,9 +43,9 @@ class FirebaseGroupRepository(
         groupDoc(groupId).get().await().toGroup()?.takeIf { it.status == GroupStatus.ACTIVE }
 
     override suspend fun getMembershipsForUser(userId: String): List<Membership> =
-        groups.whereArrayContains("memberIds", userId).get().await().documents.mapNotNull { group ->
-            members(group.id).document(userId).get().await().toMembership(group.id)
-        }
+        groups.whereArrayContains("memberIds", userId).get().await().documents
+            .filter { it.getString("status") == GroupStatus.ACTIVE.name }
+            .mapNotNull { group -> members(group.id).document(userId).get().await().toMembership(group.id) }
 
     override suspend fun getMembershipsForGroup(groupId: String): List<Membership> =
         getAllMembershipsForGroup(groupId).filter { it.status == MembershipStatus.ACTIVE }
@@ -172,10 +172,12 @@ class FirebaseGroupRepository(
     }
 
     override suspend fun getGroupByInviteCode(inviteCode: String): Group? {
-        val code = inviteCode.trim().uppercase()
-        if (code.isBlank()) return null
-        val groupId = inviteDoc(code).get().await().getString("groupId") ?: return null
-        return getGroup(groupId)
+        for (code in inviteCodeLookupCandidates(inviteCode)) {
+            val groupId = inviteDoc(code).get().await().getString("groupId") ?: continue
+            val group = getGroup(groupId) ?: continue
+            if (group.inviteCode == code) return group
+        }
+        return null
     }
 
     override suspend fun isInviteCodeAvailable(inviteCode: String): Boolean =

@@ -3,7 +3,7 @@ package com.example.kadai.data.firebase
 import com.example.kadai.domain.repository.AuthRepository
 import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
@@ -18,8 +18,8 @@ class FirebasePushRegistration(
 
     fun start(scope: CoroutineScope, authRepository: AuthRepository) {
         scope.launch {
-            authRepository.observeSession().filterNotNull().collect { uid ->
-                runCatching { register(uid) }
+            authRepository.observeSession().collectLatest { uid ->
+                if (uid != null) runCatching { register(uid) }
             }
         }
     }

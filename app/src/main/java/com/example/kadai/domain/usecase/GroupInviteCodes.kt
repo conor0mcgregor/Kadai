@@ -29,7 +29,8 @@ private val secureRandom: Random by lazy { SecureRandom().asKotlinRandom() }
  * parte del código.
  */
 fun normalizeInviteCode(raw: String): String =
-    raw.filter { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' }
+    raw.substringAfterLast(" en KADAI con el código ")
+        .filter { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' }
 
 /**
  * Genera un código aleatorio con al menos una mayúscula, una minúscula y un número.
@@ -75,6 +76,6 @@ suspend fun allocateInviteCode(
  */
 fun inviteCodeLookupCandidates(raw: String): List<String> {
     val code = normalizeInviteCode(raw)
-    if (code.isEmpty()) return emptyList()
+    if (code.length !in 1..16) return emptyList()
     return listOf(code, code.uppercase()).distinct()
 }

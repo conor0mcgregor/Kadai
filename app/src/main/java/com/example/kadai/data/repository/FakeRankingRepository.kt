@@ -1,6 +1,5 @@
 package com.example.kadai.data.repository
 
-import com.example.kadai.data.mock.MockData
 import com.example.kadai.domain.model.Score
 import com.example.kadai.domain.repository.RankingRepository
 import kotlinx.coroutines.flow.Flow
@@ -9,7 +8,11 @@ import kotlinx.coroutines.flow.map
 
 class FakeRankingRepository : RankingRepository {
 
-    private val scoresState = MutableStateFlow(MockData.scores.toMutableList())
+    private val scoresState = MutableStateFlow<List<Score>>(emptyList())
+
+    internal fun recordResults(dailyId: String, results: List<Score>) {
+        scoresState.value = scoresState.value.filterNot { it.dailyChallengeId == dailyId } + results
+    }
 
     override fun observeRankingForGroup(groupId: String): Flow<List<Score>> =
         scoresState.map { list ->

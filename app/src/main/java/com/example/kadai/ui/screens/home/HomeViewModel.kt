@@ -7,7 +7,6 @@ import com.example.kadai.domain.model.DailyChallengeStatus
 import com.example.kadai.domain.model.Group
 import com.example.kadai.domain.model.Membership
 import com.example.kadai.domain.model.MembershipStatus
-import com.example.kadai.domain.model.Notification
 import com.example.kadai.domain.model.Proof
 import com.example.kadai.domain.model.User
 import com.example.kadai.domain.usecase.buildGroupRanking
@@ -34,7 +33,6 @@ class HomeViewModel(application: Application) : KadaiViewModel(application) {
     private val challengeRepository = container.challengeRepository
     private val proofRepository = container.proofRepository
     private val rankingRepository = container.rankingRepository
-    private val notificationRepository = container.notificationRepository
 
     private val _state = MutableStateFlow(HomeUiState())
     val state = _state.asStateFlow()
@@ -78,10 +76,9 @@ class HomeViewModel(application: Application) : KadaiViewModel(application) {
                     groupsFlow,
                     activeFlow,
                     proofsFlow,
-                    notificationRepository.observeNotifications(currentUserId),
                     userRepository.observeUser(currentUserId)
-                ) { groups, daily, proofs, notifications, user ->
-                    Snapshot(groups, daily, proofs, notifications, user)
+                ) { groups, daily, proofs, user ->
+                    Snapshot(groups, daily, proofs, user)
                 }.collect { snapshot ->
                     runCatching { buildState(snapshot) }
                         .onSuccess {
@@ -162,8 +159,7 @@ class HomeViewModel(application: Application) : KadaiViewModel(application) {
                         ?.let { (participants.toFloat() / it.memberCount).coerceIn(0f, 1f) }
                 )
             },
-            activity = activity,
-            unreadNotifications = snapshot.notifications.count { it.readAt == null }
+            activity = activity
         )
     }
 
@@ -239,7 +235,6 @@ class HomeViewModel(application: Application) : KadaiViewModel(application) {
         val groups: List<Group>,
         val dailyChallenge: DailyChallenge?,
         val proofs: ProofsSnapshot,
-        val notifications: List<Notification>,
         val user: User?
     )
 

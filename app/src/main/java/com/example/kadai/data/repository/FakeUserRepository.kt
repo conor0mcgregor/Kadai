@@ -11,6 +11,14 @@ class FakeUserRepository : UserRepository {
 
     private val usersState = MutableStateFlow(MockData.users.toMutableList())
 
+    internal fun userIds() = usersState.value.map { it.uid }
+
+    internal fun finishDay(participants: Set<String>) {
+        usersState.value = usersState.value.map { user ->
+            user.copy(streak = if (user.uid in participants) user.streak + 1 else 0)
+        }.toMutableList()
+    }
+
     override fun observeUser(uid: String): Flow<User?> =
         usersState.map { list -> list.find { it.uid == uid } }
 

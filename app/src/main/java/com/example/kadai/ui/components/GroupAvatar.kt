@@ -1,6 +1,5 @@
 package com.example.kadai.ui.components
 
-import android.content.Context
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -56,10 +55,7 @@ fun GroupAvatar(
             reference == null -> GroupAvatarInitial(name)
 
             reference.startsWith(RES_PREFIX) -> {
-                val context = LocalContext.current
-                val drawableId = remember(reference) {
-                    context.drawableId(reference.removePrefix(RES_PREFIX))
-                }
+                val drawableId = localDrawableId(reference)
                 if (drawableId != 0) {
                     Image(
                         painter = painterResource(drawableId),
@@ -93,7 +89,14 @@ private fun GroupAvatarInitial(name: String) {
     )
 }
 
-private fun Context.drawableId(name: String): Int =
-    resources.getIdentifier(name, "drawable", packageName)
+@Composable
+internal fun localDrawableId(reference: String): Int {
+    val context = LocalContext.current
+    return remember(reference, context) {
+        if (reference.startsWith(RES_PREFIX)) {
+            context.resources.getIdentifier(reference.removePrefix(RES_PREFIX), "drawable", context.packageName)
+        } else 0
+    }
+}
 
 private const val RES_PREFIX = "res://"

@@ -2,9 +2,6 @@ package com.example.kadai.ui.screens.login
 
 import android.app.Application
 import androidx.lifecycle.viewModelScope
-import com.example.kadai.BuildConfig
-import com.example.kadai.domain.model.AuthError
-import com.example.kadai.domain.model.AuthException
 import com.example.kadai.domain.usecase.emailError
 import com.example.kadai.domain.usecase.passwordError
 import com.example.kadai.ui.base.KadaiViewModel
@@ -19,8 +16,7 @@ class LoginViewModel(application: Application) : KadaiViewModel(application) {
 
     private val _state = MutableStateFlow(
         LoginUiState(
-            demoHint = if (BuildConfig.USE_FIREBASE) null
-            else "Modo demo: alex@kadai.app · kadai123"
+            demoAccounts = container.demoAccounts.associate { it.email to it.username.substringBefore(' ') }
         )
     )
     val state = _state.asStateFlow()
@@ -31,6 +27,13 @@ class LoginViewModel(application: Application) : KadaiViewModel(application) {
 
     fun onPasswordChange(value: String) {
         _state.update { it.copy(password = value, passwordError = null, error = null) }
+    }
+
+    fun signInDemo(email: String) {
+        if (email !in state.value.demoAccounts || state.value.isBusy) return
+        onEmailChange(email)
+        onPasswordChange(container.demoPassword)
+        signIn()
     }
 
     fun signIn() {
@@ -65,12 +68,6 @@ class LoginViewModel(application: Application) : KadaiViewModel(application) {
     }
 
     fun onGoogleFailed(error: Throwable) {
-        val cancelled = (error as? AuthException)?.reason == AuthError.CANCELLED
-        _state.update {
-            it.copy(
-                isGoogleLoading = false,
-                error = if (cancelled) null else error.toAuthMessage()
-            )
-        }
+        _state.update { it.copy(isGoogleLoading = false, error = error.toGoogleSignInMessage()) }
     }
 }

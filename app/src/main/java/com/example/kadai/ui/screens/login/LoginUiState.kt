@@ -9,8 +9,7 @@ data class LoginUiState(
     val isGoogleLoading: Boolean = false,
     val error: String? = null,
     val loggedIn: Boolean = false,
-    /** Pista con la cuenta de prueba cuando la app funciona sin backend. */
-    val demoHint: String? = null
+    val demoAccounts: Map<String, String> = emptyMap()
 ) {
     val isBusy: Boolean get() = isLoading || isGoogleLoading
 }

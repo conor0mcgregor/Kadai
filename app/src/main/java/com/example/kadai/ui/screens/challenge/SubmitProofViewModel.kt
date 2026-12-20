@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import androidx.lifecycle.viewModelScope
 import com.example.kadai.domain.model.DailyChallengeStatus
 import com.example.kadai.domain.model.MediaType
-import com.example.kadai.domain.model.Proof
 import com.example.kadai.domain.usecase.proofMediaError
 import com.example.kadai.ui.base.KadaiViewModel
 import com.example.kadai.ui.base.userMessage
@@ -29,9 +28,6 @@ class SubmitProofViewModel(application: Application) : KadaiViewModel(applicatio
 
     private val _state = MutableStateFlow(SubmitProofUiState())
     val state = _state.asStateFlow()
-
-    /** Prueba ya enviada que se está sustituyendo; su archivo nunca se borra desde aquí. */
-    private var existingLocation: String? = null
 
     init {
         load()
@@ -130,7 +126,7 @@ class SubmitProofViewModel(application: Application) : KadaiViewModel(applicatio
             }.onSuccess { media ->
                 if (media.location != captured) editor.discard(captured)
                 val previous = _state.value.pickedLocation
-                if (previous != existingLocation) editor.discard(previous)
+                editor.discard(previous)
                 _state.update {
                     it.copy(
                         captureStage = ProofCaptureStage.FORM,
@@ -156,7 +152,7 @@ class SubmitProofViewModel(application: Application) : KadaiViewModel(applicatio
 
     fun onClearMedia() {
         val previous = _state.value.pickedLocation
-        if (previous != existingLocation) editor.discard(previous)
+        editor.discard(previous)
         _state.update { it.copy(pickedLocation = null, pickedName = null) }
     }
 
@@ -206,8 +202,7 @@ class SubmitProofViewModel(application: Application) : KadaiViewModel(applicatio
                 val daily = challengeRepository.getActiveChallenge()
                     ?: error("No hay ningún reto activo ahora mismo.")
                 val challenge = challengeRepository.getChallenge(daily.challengeId)
-                val existing = findMyProof()
-                existingLocation = existing?.displayLocation
+                val existing = proofRepository.observeMyProof(currentUserId, daily.dailyChallengeId).first()
                 SubmitProofUiState(
                     isLoading = false,
                     dailyChallengeId = daily.dailyChallengeId,
@@ -215,8 +210,6 @@ class SubmitProofViewModel(application: Application) : KadaiViewModel(applicatio
                     isOpen = daily.status == DailyChallengeStatus.OPEN &&
                         daily.closesAt > System.currentTimeMillis(),
                     mediaType = existing?.mediaType ?: MediaType.PHOTO,
-                    pickedLocation = existing?.displayLocation,
-                    pickedName = existing?.storagePath?.substringAfterLast('/'),
                     isReplacing = existing != null
                 )
             }.onSuccess { _state.value = it }
@@ -229,10 +222,5 @@ class SubmitProofViewModel(application: Application) : KadaiViewModel(applicatio
                     }
                 }
         }
-    }
-
-    private suspend fun findMyProof(): Proof? {
-        val daily = challengeRepository.getActiveChallenge() ?: return null
-        return proofRepository.observeMyProof(currentUserId, daily.dailyChallengeId).first()
     }
 }

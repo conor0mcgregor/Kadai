@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -47,6 +48,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.credentials.ClearCredentialStateRequest
+import androidx.credentials.CredentialManager
+import androidx.credentials.exceptions.ClearCredentialException
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.kadai.BuildConfig
@@ -65,6 +69,7 @@ import com.example.kadai.ui.theme.SurfaceElevated
 import com.example.kadai.ui.theme.TextDisabled
 import com.example.kadai.ui.theme.TextPrimary
 import com.example.kadai.ui.theme.TextSecondary
+import kotlinx.coroutines.withTimeoutOrNull
 
 @Composable
 fun SettingsRoute(
@@ -73,10 +78,25 @@ fun SettingsRoute(
     viewModel: SettingsViewModel = viewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(state.signedOut) { if (state.signedOut) onSignedOut() }
+    val context = LocalContext.current
+    val leaving = state.isWorking || state.signedOut
+    BackHandler(enabled = leaving) { }
+    LaunchedEffect(state.signedOut) {
+        if (!state.signedOut) return@LaunchedEffect
+        if (BuildConfig.USE_FIREBASE) {
+            try {
+                withTimeoutOrNull(2_000L) {
+                    CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest())
+                }
+            } catch (_: ClearCredentialException) {
+                // Firebase ya cerró la sesión aunque el proveedor no pueda restablecer el selector.
+            }
+        }
+        onSignedOut()
+    }
     SettingsScreen(
-        state = state,
-        onBack = onBack,
+        state = state.copy(isWorking = leaving),
+        onBack = { if (!leaving) onBack() },
         onThemeModeChange = viewModel::setThemeMode,
         onSignOut = viewModel::signOut,
         onDeleteClick = viewModel::askDelete,

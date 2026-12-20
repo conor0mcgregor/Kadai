@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.kadai.ui.base.KadaiViewModelFactory
@@ -105,6 +106,11 @@ fun GroupDetailRoute(
         factory = KadaiViewModelFactory(application) { GroupDetailViewModel(it, groupId) }
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
+
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refresh()
+        onPauseOrDispose { }
+    }
 
     LaunchedEffect(state.leftGroup, state.deletedGroup) {
         if (state.leftGroup || state.deletedGroup) onGroupGone()
@@ -554,7 +560,7 @@ private fun InviteCodeCard(inviteCode: String, onInvite: () -> Unit) {
                 text = inviteCode.ifBlank { "—" },
                 style = MaterialTheme.typography.headlineSmall.copy(
                     fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 3.sp
+                    letterSpacing = 1.sp
                 ),
                 color = PurpleSoft,
                 modifier = Modifier.weight(1f)

@@ -32,19 +32,21 @@ def _b64(data: dict) -> str:
     return base64.urlsafe_b64encode(json.dumps(data).encode()).decode().rstrip("=")
 
 
-def auth(uid):
+def auth(uid, provider="password"):
     if uid is None:
         return {}
     if uid == "owner":  # Omite las reglas: solo para preparar datos.
         return {"Authorization": "Bearer owner"}
     payload = {
         "sub": uid, "user_id": uid, "aud": PROJECT, "iss": f"https://securetoken.google.com/{PROJECT}",
-        "iat": 1, "exp": 9999999999, "auth_time": 1, "firebase": {"sign_in_provider": "password"},
+        "iat": 1, "exp": 9999999999, "auth_time": 1, "firebase": {"sign_in_provider": provider},
     }
     return {"Authorization": f"Bearer {_b64({'alg': 'none', 'typ': 'JWT'})}.{_b64(payload)}."}
 
 
 def value(v):
+    if v is None:
+        return {"nullValue": None}
     if isinstance(v, bool):
         return {"booleanValue": v}
     if isinstance(v, int):
@@ -66,14 +68,14 @@ def get(path, uid):
     return requests.get(f"{BASE}/{path}", headers=auth(uid))
 
 
-def create_with_server_time(path, data, time_fields, uid):
+def create_with_server_time(path, data, time_fields, uid, provider="password"):
     """Crea un documento con marcas de tiempo del servidor, como hace el SDK."""
     write = {
         "update": {"name": f"{DB}/documents/{path}", "fields": fields(data)},
         "updateTransforms": [{"fieldPath": f, "setToServerValue": "REQUEST_TIME"} for f in time_fields],
         "currentDocument": {"exists": False},
     }
-    return requests.post(f"http://{HOST}/v1/{DB}/documents:commit", json={"writes": [write]}, headers=auth(uid))
+    return requests.post(f"{BASE}:commit", json={"writes": [write]}, headers=auth(uid, provider))
 
 
 def vote(proof_id, uid, vote_id=None):
@@ -137,7 +139,57 @@ def test_users_cannot_edit_someone_elses_profile():
     assert put("users/alice", {"username": "Hacked"}, uid="bob").status_code == 403
 
 
+@pytest.mark.parametrize("provider, photo", [("password", None), ("google.com", "https://example.org/avatar.jpg")])
+def test_first_login_creates_only_own_public_profile(provider, photo):
+    profile = {"username": "María", "photoUrl": photo, "streak": 0}
+    assert create_with_server_time("users/carol", profile, ["createdAt"], "bob", provider).status_code == 403
+    assert create_with_server_time("users/bob", profile, ["createdAt"], "bob", provider).status_code == 200
+    stored = get("users/bob", "bob").json()["fields"]
+    assert stored["username"] == value("María")
+    assert "timestampValue" in stored["createdAt"]
+    assert "email" not in stored
+
+
 def test_only_the_backend_writes_scores_admins_and_dailies():
     assert put("groups/g1/scores/x_bob", {"userId": "bob", "totalPoints": 999}, uid="bob").status_code == 403
     assert put("admins/bob", {"role": "admin"}, uid="bob").status_code == 403
     assert put(f"dailyChallenges/{OPEN_DAILY}", {"status": "CLOSED"}, uid="alice").status_code == 403
+
+
+def test_mark_read_batch_handles_legacy_and_current_notices():
+    paths = ["users/alice/notifications/n1", "users/alice/notifications/n2"]
+    for path, data in zip(paths, [{"title": "Nuevo reto", "readAt": None}, {"title": "Miembro nuevo"}]):
+        assert create_with_server_time(path, data, ["createdAt"], "owner").status_code == 200
+    writes = [{
+        "update": {"name": f"{DB}/documents/{path}"},
+        "updateMask": {"fieldPaths": []},
+        "updateTransforms": [{"fieldPath": "readAt", "setToServerValue": "REQUEST_TIME"}],
+        "currentDocument": {"exists": True},
+    } for path in paths]
+    url = f"{BASE}:commit"
+    assert requests.post(url, json={"writes": writes}, headers=auth("bob")).status_code == 403
+    assert requests.post(url, json={"writes": writes}, headers=auth("alice")).status_code == 200
+    for path in paths:
+        notice = get(path, "alice").json()["fields"]
+        assert "timestampValue" in notice["readAt"]
+        assert "title" in notice
+
+
+def test_join_group_with_mixed_case_code():
+    code = "Mu6cXe3pRf"
+    put(f"inviteCodes/{code}", {"groupId": "g2"})
+    put("groups/g2", {"name": "Músicos", "status": "ACTIVE", "adminId": "alice",
+                      "memberIds": ["alice"], "memberCount": 1, "inviteCode": code})
+    group_id = get(f"inviteCodes/{code}", "bob").json()["fields"]["groupId"]["stringValue"]
+    group = f"{DB}/documents/groups/{group_id}"
+    membership = {"userId": "bob", "role": "MEMBER", "status": "ACTIVE", "leftAt": None, "inviteCode": code}
+    writes = [
+        {"update": {"name": f"{group}/members/bob", "fields": fields(membership)},
+         "updateTransforms": [{"fieldPath": "joinedAt", "setToServerValue": "REQUEST_TIME"}]},
+        {"update": {"name": group}, "updateMask": {"fieldPaths": []},
+         "updateTransforms": [{"fieldPath": "memberIds", "appendMissingElements": {"values": [value("bob")]}},
+                              {"fieldPath": "memberCount", "increment": value(1)}]},
+    ]
+    response = requests.post(f"{BASE}:commit", json={"writes": writes}, headers=auth("bob"))
+    assert response.status_code == 200, response.text
+    assert get(f"groups/{group_id}", "bob").json()["fields"]["memberCount"] == value(2)

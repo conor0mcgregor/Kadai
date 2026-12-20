@@ -28,3 +28,9 @@ storage-debug.log
 ui-debug.log
 database-debug.log
 pubsub-debug.log
+
+# Firma de distribución
+*.jks
+*.keystore
+keystore.properties
+signing.properties

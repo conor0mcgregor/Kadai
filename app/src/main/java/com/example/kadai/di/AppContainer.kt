@@ -12,6 +12,7 @@ import com.example.kadai.data.firebase.FirebasePushRegistration
 import com.example.kadai.data.firebase.FirebaseRankingRepository
 import com.example.kadai.data.firebase.FirebaseUserRepository
 import com.example.kadai.data.local.SharedPreferencesRepository
+import com.example.kadai.data.mock.MockData
 import com.example.kadai.data.repository.FakeAuthRepository
 import com.example.kadai.data.repository.FakeChallengeRepository
 import com.example.kadai.data.repository.FakeGroupRepository
@@ -43,10 +44,11 @@ import com.google.firebase.storage.FirebaseStorage
  * [useFirebase] sale de `BuildConfig.USE_FIREBASE`: `false` permite trabajar sin red
  * con los datos de ejemplo (cuentas de `MockData`, contraseña `kadai123`).
  */
-class AppContainer(
-    context: Context,
-    useFirebase: Boolean = BuildConfig.USE_FIREBASE
-) {
+class AppContainer(context: Context) {
+    private val useFirebase = BuildConfig.USE_FIREBASE
+
+    val demoAccounts = if (useFirebase) emptyList() else MockData.users
+    val demoPassword = if (useFirebase) "" else MockData.DEMO_PASSWORD
 
     val userRepository: UserRepository
     val authRepository: AuthRepository
@@ -88,16 +90,18 @@ class AppContainer(
             notificationRepository = notifications
             pushRegistration = push
         } else {
-            val fakeGroups = FakeGroupRepository()
-            userRepository = FakeUserRepository()
-            authRepository = FakeAuthRepository(userRepository)
-            groupRepository = fakeGroups
-            challengeRepository = FakeChallengeRepository()
-            proofRepository = FakeProofRepository { groupId ->
-                fakeGroups.getMembershipsForGroup(groupId).map { it.userId }.toSet()
-            }
-            rankingRepository = FakeRankingRepository()
-            notificationRepository = FakeNotificationRepository()
+            val groups = FakeGroupRepository()
+            val users = FakeUserRepository()
+            val proofs = FakeProofRepository()
+            val rankings = FakeRankingRepository()
+            val notices = FakeNotificationRepository()
+            userRepository = users
+            authRepository = FakeAuthRepository(users)
+            groupRepository = groups
+            proofRepository = proofs
+            rankingRepository = rankings
+            notificationRepository = notices
+            challengeRepository = FakeChallengeRepository(groups, proofs, rankings, users, notices)
             pushRegistration = null
         }
     }

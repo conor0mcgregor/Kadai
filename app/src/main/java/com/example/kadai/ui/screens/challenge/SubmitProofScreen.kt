@@ -185,7 +185,7 @@ fun SubmitProofScreen(
                         else -> "Enviar prueba"
                     },
                     onClick = onSubmit,
-                    enabled = state.isOpen,
+                    enabled = state.isOpen && state.pickedLocation != null,
                     loading = state.isSubmitting
                 )
 

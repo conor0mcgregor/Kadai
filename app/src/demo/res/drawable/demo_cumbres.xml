@@ -1,0 +1,22 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="480dp" android:height="360dp"
+    android:viewportWidth="480" android:viewportHeight="360">
+    <path android:pathData="M0,0H480V360H0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="240" android:startY="0" android:endX="240" android:endY="260"
+                android:startColor="#307EC3" android:endColor="#F6E8BB" />
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#FFFAD4" android:pathData="M89,113a51,51 0,1 0,102,0a51,51 0,1 0,-102,0" />
+    <path android:fillColor="#B1D7DD" android:pathData="M0,123L155,200L285,152L480,67V360H0Z" />
+    <path android:fillColor="#598BAB" android:pathData="M0,204L80,149L124,163L198,106L243,129L295,66L418,189L480,159V360H0Z" />
+    <path android:fillColor="#E4F6FC" android:pathData="M109,177L198,106L240,130L193,127L184,153L171,139ZM238,134L295,66L369,140L308,109L319,153L288,125L274,144L278,115Z" />
+    <path android:fillColor="#2C5778" android:pathData="M0,132L124,198L211,218L366,174L480,111V360H0Z" />
+    <path android:fillColor="#1F827E" android:pathData="M0,215L480,214V360H0Z" />
+    <path android:fillColor="#7AD8C4" android:pathData="M70,217L401,219L185,231L370,240L107,239L257,233Z" />
+    <path android:fillColor="#DA932B" android:pathData="M0,219Q167,260 480,229V360H0Z" />
+    <path android:fillColor="#957328" android:pathData="M0,264Q178,311 480,241V360H0Z" />
+    <path android:fillColor="#12465A" android:pathData="M0,302Q236,347 480,258V360H0ZM25,128l-29,86h12l-29,86h86l-29,-86h12ZM59,171l-22,64h9l-22,64h64l-22,-64h9ZM97,216l-14,40h5l-14,40h40l-14,-41h5ZM132,222l-13,37h5l-13,37h37l-13,-37h5ZM382,205l-14,40h5l-14,40h40l-14,-40h5ZM419,173l-19,55h7l-19,55h55l-19,-55h7ZM469,139l-24,71h10l-24,71h71l-24,-71h10Z" />
+    <path android:fillColor="#0C2E48" android:pathData="M0,275Q253,380 480,307V360H0ZM52,149l-32,94h13l-32,94h94l-32,-95h13ZM453,210l-22,66h9l-22,66h66l-22,-66h9Z" />
+</vector>

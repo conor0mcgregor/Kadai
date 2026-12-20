@@ -10,6 +10,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -37,13 +38,8 @@ class MyGalleryViewModel(application: Application) : KadaiViewModel(application)
         job?.cancel()
         job = viewModelScope.launch {
             proofRepository.observeProofsByUser(currentUserId)
-                .catch { failure ->
-                    _state.update {
-                        it.copy(isLoading = false, error = failure.userMessage("No se pudo cargar tu galería."))
-                    }
-                }
-                .collect { proofs ->
-                    val items = proofs.map { proof ->
+                .map { proofs ->
+                    proofs.map { proof ->
                         ProofGalleryItem(
                             proofId = proof.proofId,
                             groupId = "",
@@ -53,6 +49,13 @@ class MyGalleryViewModel(application: Application) : KadaiViewModel(application)
                             subtitle = formatShortDate(proof.updatedAt)
                         )
                     }
+                }
+                .catch { failure ->
+                    _state.update {
+                        it.copy(isLoading = false, error = failure.userMessage("No se pudo cargar tu galería."))
+                    }
+                }
+                .collect { items ->
                     _state.update {
                         it.copy(
                             isLoading = false,

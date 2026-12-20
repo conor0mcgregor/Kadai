@@ -240,8 +240,8 @@ fun KadaiNavHost(
                 onViewHistory = { groupId ->
                     navController.navigate(Routes.challengeHistory(groupId))
                 },
-                onViewMyProof = { proofId ->
-                    navController.navigate(Routes.proofDetail(proofId, ""))
+                onOpenProof = { proofId, groupId ->
+                    navController.navigate(Routes.proofDetail(proofId, groupId))
                 }
             )
         }

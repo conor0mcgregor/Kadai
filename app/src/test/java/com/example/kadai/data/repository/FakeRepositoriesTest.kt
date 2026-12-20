@@ -102,4 +102,69 @@ class FakeRepositoriesTest {
         assertFalse(groups.getMembershipsForGroup("group_curro").any { it.userId == "user_sara" })
         assertTrue(groups.getAllMembershipsForGroup("group_curro").any { it.userId == "user_sara" })
     }
+
+    @Test
+    fun `read status is idempotent and belongs to the current account`() = runBlocking {
+        val notices = FakeNotificationRepository()
+        val alex = "user_alex"
+        val maria = "user_maria"
+        assertEquals(3, notices.observeUnreadCount(alex).first())
+        notices.markAsRead(alex, "daily_001")
+        val read = notices.observeNotifications(alex).first().single { it.notificationId == "daily_001" }
+        assertTrue(read.readAt != null)
+        notices.markAsRead(alex, read.notificationId)
+        assertEquals(2, notices.observeUnreadCount(alex).first())
+        notices.markAllAsRead(alex)
+        assertEquals(0, notices.observeUnreadCount(alex).first())
+        assertTrue(read in notices.observeNotifications(alex).first())
+        assertEquals(1, notices.observeUnreadCount(maria).first())
+    }
+
+    @Test
+    fun `pasted invite works until rotation and archival`() = runBlocking {
+        val groups = FakeGroupRepository()
+        val alex = "user_alex"
+        val text = "Únete a mi grupo Músicos en KADAI con el código Mu6cXe3pRf."
+        val group = requireNotNull(groups.getGroupByInviteCode(text))
+        val member = Membership(group.groupId, alex)
+        assertFalse(groups.observeGroupsForUser(alex).first().any { it.groupId == group.groupId })
+        groups.addMember(member, group.inviteCode)
+        assertEquals(3, groups.getGroup(group.groupId)?.memberCount)
+        assertTrue(runCatching { groups.addMember(member, group.inviteCode) }.isFailure)
+        groups.removeMember(group.groupId, alex)
+        groups.updateGroup(group.copy(inviteCode = "Qw9rTy2uPs"))
+        assertNull(groups.getGroupByInviteCode(text))
+        assertTrue(runCatching { groups.addMember(member, group.inviteCode) }.isFailure)
+        groups.deleteGroup(group.groupId)
+        assertNull(groups.getGroup(group.groupId))
+        assertTrue(runCatching { groups.addMember(member, "Qw9rTy2uPs") }.isFailure)
+    }
+
+    @Test
+    fun `manual publication closes votes scores the correct group and announces the next day`() = runBlocking {
+        val groups = FakeGroupRepository()
+        val proofs = FakeProofRepository()
+        val ranking = FakeRankingRepository()
+        val notices = FakeNotificationRepository()
+        val challenges = FakeChallengeRepository(groups, proofs, ranking, FakeUserRepository(), notices)
+        val day = requireNotNull(challenges.getActiveChallenge())
+        val group = "group_pandilla"
+        val vote = Vote("id", "proof_001", group, "user_alex", false, 1, 1)
+        proofs.castVote(vote)
+        val prior = ranking.getTotalPointsForUser("user_maria", group)
+        notices.markAllAsRead("user_alex")
+        challenges.publishChallengeNow()
+        val closed = challenges.getDailyChallenge(day.dailyChallengeId)
+        assertEquals(com.example.kadai.domain.model.DailyChallengeStatus.CLOSED, closed?.status)
+        assertEquals(closed, challenges.getChallengeHistory().first())
+        assertTrue(runCatching { proofs.castVote(vote.copy(isPositive = true)) }.isFailure)
+        assertEquals(false, proofs.getValidationForGroup("proof_001", group)?.isValid)
+        assertEquals(true, proofs.getValidationForGroup("proof_001", "group_uni")?.isValid)
+        assertEquals(prior, ranking.getTotalPointsForUser("user_maria", group))
+        val scores = ranking.getScoresForChallenge(day.dailyChallengeId, group)
+        assertEquals(228, scores.single { it.userId == "user_sara" }.totalPoints)
+        assertEquals(1, notices.observeUnreadCount("user_alex").first())
+        challenges.publishChallengeNow()
+        assertEquals(scores, ranking.getScoresForChallenge(day.dailyChallengeId, group))
+    }
 }

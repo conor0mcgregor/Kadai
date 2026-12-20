@@ -2,16 +2,17 @@ package com.example.kadai.ui.screens.groups
 
 import android.app.Application
 import androidx.lifecycle.viewModelScope
-import com.example.kadai.domain.model.Group
 import com.example.kadai.domain.model.MemberRole
 import com.example.kadai.domain.model.Membership
 import com.example.kadai.domain.model.MembershipStatus
 import com.example.kadai.domain.usecase.normalizeInviteCode
 import com.example.kadai.ui.base.KadaiViewModel
 import com.example.kadai.ui.base.userMessage
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 class JoinGroupViewModel(application: Application) : KadaiViewModel(application) {
@@ -21,17 +22,19 @@ class JoinGroupViewModel(application: Application) : KadaiViewModel(application)
     private val _state = MutableStateFlow(JoinGroupUiState())
     val state = _state.asStateFlow()
 
-    private var foundGroup: Group? = null
+    private var searchJob: Job? = null
 
     /**
      * Se guarda el texto tal cual: transformarlo mientras se escribe (p. ej. a mayúsculas)
      * desincroniza el teclado y se pierden caracteres. La normalización se hace al buscar.
      */
     fun onCodeChange(value: String) {
-        foundGroup = null
+        if (_state.value.isJoining) return
+        searchJob?.cancel()
         _state.update {
             it.copy(
                 code = value,
+                isSearching = false,
                 codeError = null,
                 found = null,
                 joinError = null
@@ -40,13 +43,18 @@ class JoinGroupViewModel(application: Application) : KadaiViewModel(application)
     }
 
     fun search() {
+        if (_state.value.isSearching || _state.value.isJoining) return
         val normalized = normalizeInviteCode(_state.value.code)
+        if (normalized.length > 16) {
+            _state.update { it.copy(codeError = "Comprueba el código de invitación.") }
+            return
+        }
         if (normalized.isBlank()) {
             _state.update { it.copy(codeError = "Escribe un código de invitación.") }
             return
         }
-        _state.update { it.copy(isSearching = true, codeError = null, joinError = null) }
-        viewModelScope.launch {
+        _state.update { it.copy(found = null, isSearching = true, codeError = null, joinError = null) }
+        searchJob = viewModelScope.launch {
             runCatching {
                 val group = groupRepository.getGroupByInviteCode(normalized)
                     ?: error("No existe ningún grupo con el código $normalized.")
@@ -55,7 +63,7 @@ class JoinGroupViewModel(application: Application) : KadaiViewModel(application)
                 }
                 group
             }.onSuccess { group ->
-                foundGroup = group
+                if (!isActive) return@launch
                 _state.update {
                     it.copy(
                         isSearching = false,
@@ -70,7 +78,7 @@ class JoinGroupViewModel(application: Application) : KadaiViewModel(application)
                     )
                 }
             }.onFailure { error ->
-                foundGroup = null
+                if (!isActive) return@launch
                 _state.update {
                     it.copy(
                         isSearching = false,
@@ -83,8 +91,9 @@ class JoinGroupViewModel(application: Application) : KadaiViewModel(application)
     }
 
     fun join() {
-        val group = foundGroup ?: return
-        if (_state.value.isJoining) return
+        val current = _state.value
+        val group = current.found ?: return
+        if (current.isJoining || current.isSearching || current.joinedGroupId != null) return
         _state.update { it.copy(isJoining = true, joinError = null) }
         viewModelScope.launch {
             runCatching {
@@ -96,7 +105,7 @@ class JoinGroupViewModel(application: Application) : KadaiViewModel(application)
                         status = MembershipStatus.ACTIVE,
                         joinedAt = System.currentTimeMillis()
                     ),
-                    inviteCode = group.inviteCode
+                    inviteCode = current.code
                 )
                 group.groupId
             }.onSuccess { groupId ->

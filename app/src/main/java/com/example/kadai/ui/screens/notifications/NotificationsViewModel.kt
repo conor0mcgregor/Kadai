@@ -26,6 +26,8 @@ sealed interface NotificationTarget {
 data class NotificationsUiState(
     val isLoading: Boolean = true,
     val error: String? = null,
+    val isMarkingAll: Boolean = false,
+    val actionError: String? = null,
     val notifications: List<Notification> = emptyList()
 ) {
     val unreadCount: Int get() = notifications.count { it.readAt == null }
@@ -76,19 +78,37 @@ class NotificationsViewModel(application: Application) : KadaiViewModel(applicat
         load()
     }
 
-    fun onNotificationClick(notification: Notification) {
-        if (notification.readAt != null) return
-        viewModelScope.launch {
-            runCatching { notificationRepository.markAsRead(currentUserId, notification.notificationId) }
-        }
+    fun markAsRead(notification: Notification) {
+        if (notification.readAt != null || notification.userId != currentUserId || state.value.isMarkingAll) return
+        saveReadState(notification.notificationId)
     }
 
     fun markAllAsRead() {
+        if (state.value.isMarkingAll || state.value.unreadCount == 0) return
+        saveReadState(null)
+    }
+
+    private var failedNotificationId: String? = null
+
+    fun retryAction() = saveReadState(failedNotificationId)
+
+    private fun saveReadState(notificationId: String?) {
+        val uid = currentUserId
+        if (uid.isBlank()) return
+        val all = notificationId == null
+        _state.update { it.copy(isMarkingAll = all, actionError = null) }
         viewModelScope.launch {
-            runCatching { notificationRepository.markAllAsRead(currentUserId) }
-                .onFailure { failure ->
-                    _state.update { it.copy(error = failure.userMessage("No se pudieron marcar como leídas.")) }
-                }
+            try {
+                if (notificationId == null) notificationRepository.markAllAsRead(uid)
+                else notificationRepository.markAsRead(uid, notificationId)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                failedNotificationId = notificationId
+                _state.update { it.copy(actionError = error.userMessage("No se pudo guardar la lectura.")) }
+            } finally {
+                if (all) _state.update { it.copy(isMarkingAll = false) }
+            }
         }
     }
 

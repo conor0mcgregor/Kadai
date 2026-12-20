@@ -8,6 +8,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
@@ -22,12 +23,20 @@ class FirebaseNotificationRepository(private val firestore: FirebaseFirestore) :
     private fun notifications(userId: String) =
         firestore.collection(Fs.USERS).document(userId).collection(Fs.NOTIFICATIONS)
 
+    private fun recent(userId: String) = notifications(userId)
+        .orderBy("createdAt", Query.Direction.DESCENDING)
+        .limit(MAX_NOTIFICATIONS)
+
     override fun observeNotifications(userId: String): Flow<List<Notification>> =
-        notifications(userId)
-            .orderBy("createdAt", Query.Direction.DESCENDING)
-            .limit(MAX_NOTIFICATIONS)
-            .snapshotFlow()
-            .map { snapshot -> snapshot.documents.mapNotNull { it.toNotification(userId) } }
+        combine(
+            recent(userId).snapshotFlow(),
+            notifications(userId).whereEqualTo("readAt", null).snapshotFlow()
+        ) { recent, pending ->
+            // Conserva también pendientes anteriores al límite de actividad reciente.
+            (recent.documents + pending.documents).distinctBy { it.id }
+                .mapNotNull { it.toNotification(userId) }
+                .sortedByDescending { it.createdAt }
+        }
 
     override fun observeUnreadCount(userId: String): Flow<Int> =
         observeNotifications(userId).map { list -> list.count { it.readAt == null } }.distinctUntilChanged()
@@ -38,12 +47,19 @@ class FirebaseNotificationRepository(private val firestore: FirebaseFirestore) :
     }
 
     override suspend fun markAllAsRead(userId: String) {
-        val unread = notifications(userId).whereEqualTo("readAt", null).get().await()
-        if (unread.isEmpty) return
-        unread.documents.chunked(MAX_BATCH_WRITES).forEach { chunk ->
-            firestore.batch().apply {
-                chunk.forEach { update(it.reference, "readAt", FieldValue.serverTimestamp()) }
-            }.commit().await()
+        // El filtro readAt == null excluye los documentos antiguos que no tienen el campo.
+        // Recorremos páginas acotadas con el mismo orden y criterio que la bandeja.
+        val query = recent(userId)
+        var page = query.get().await()
+        while (!page.isEmpty) {
+            val unread = page.documents.filter { it.millis("readAt") == null }
+            if (unread.isNotEmpty()) {
+                firestore.batch().apply {
+                    unread.forEach { update(it.reference, "readAt", FieldValue.serverTimestamp()) }
+                }.commit().await()
+            }
+            if (page.size().toLong() < MAX_NOTIFICATIONS) break
+            page = query.startAfter(page.documents.last()).get().await()
         }
     }
 
@@ -79,6 +95,5 @@ class FirebaseNotificationRepository(private val firestore: FirebaseFirestore) :
 
     private companion object {
         const val MAX_NOTIFICATIONS = 50L
-        const val MAX_BATCH_WRITES = 400
     }
 }
